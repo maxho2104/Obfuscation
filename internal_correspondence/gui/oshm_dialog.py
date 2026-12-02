@@ -43,6 +43,7 @@ from PyQt5.QtWidgets import (
 
 from internal_correspondence.core.constants import Role
 from internal_correspondence.core.logging_config import get_logger
+from internal_correspondence.core.settings import AppSettings, SettingsManager
 from internal_correspondence.gui.oshm_details_panel import (
     ElementDetailsPanel,
     branch_display_name,
@@ -119,6 +120,8 @@ class OSHMDialog(QDialog):
         branch_id: Optional[str] = None,
         role: str = Role.BRANCH.value,
         storage_root: Optional[Path] = None,
+        settings: Optional[AppSettings] = None,
+        settings_manager: Optional[SettingsManager] = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -130,6 +133,8 @@ class OSHMDialog(QDialog):
         self.can_edit_people = not self.is_head_office
         self.branch_id = branch_id
         self._storage_root = storage_root
+        self._settings = settings
+        self._settings_manager = settings_manager
         self._active_tree: Optional[OSHMTreeWidget] = None
         self.setWindowTitle(self._window_title())
         self.setMinimumSize(1110, 640)
@@ -185,7 +190,11 @@ class OSHMDialog(QDialog):
 
         # Справа — выдвижная панель сведений об элементе (двойной щелчок)
         self.details_panel = ElementDetailsPanel(
-            self.session, storage_root=self._storage_root, parent=self
+            self.session,
+            storage_root=self._storage_root,
+            settings=self._settings,
+            settings_manager=self._settings_manager,
+            parent=self,
         )
         self.details_panel.hide_requested.connect(self._hide_details)
         self.details_panel.edit_requested.connect(self._edit_node)

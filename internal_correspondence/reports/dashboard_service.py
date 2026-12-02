@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from internal_correspondence.core.constants import Role
 from internal_correspondence.core.constants import dir_name
-from internal_correspondence.core.enums import enum_codes, enum_label, enum_weight
+from internal_correspondence.core.efficiency import EfficiencyConfig
+from internal_correspondence.core.enums import enum_codes, enum_label
 from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.orm.labels import entity_label
 from internal_correspondence.orm.models import (
@@ -178,11 +179,14 @@ class DashboardService:
         role: str,
         branch_id: Optional[str] = None,
         storage_root: Optional[Path] = None,
+        efficiency: Optional[EfficiencyConfig] = None,
     ) -> None:
         self.session = session
         self.role = Role(role)
         self.branch_id = branch_id
         self.storage_root = Path(storage_root) if storage_root else None
+        # Формула средней оценки (веса, учёт неоценённых документов)
+        self.efficiency = efficiency or EfficiencyConfig()
         self._is_branch = self.role == Role.BRANCH
         if self._is_branch and not self.branch_id:
             raise ValueError("Для роли «филиал» не указан филиал.")
@@ -238,7 +242,9 @@ class DashboardService:
         evaluated_materials = len(evaluated_materials_list)
         evaluated_telegrams = len(evaluated_telegrams_list)
         evaluated_count = evaluated_materials + evaluated_telegrams
-        evaluation_average = self._evaluation_average(evaluated)
+        # Средняя оценка считается по всем документам: метод сам пропускает
+        # неоценённые либо учитывает их с нулевым весом (по формуле)
+        evaluation_average = self._evaluation_average(documents)
         materials_without_evaluation = len(materials) - evaluated_materials
 
         reported = [doc for doc in telegrams if doc.report_type is not None]
@@ -488,18 +494,15 @@ class DashboardService:
         ]
 
     def _evaluation_average(self, documents: Sequence[object]) -> Optional[float]:
-        weights: List[int] = []
+        """Средняя оценка по формуле коэффициента эффективности."""
+        evaluation_counts: Dict[int, int] = {}
         for document in documents:
             evaluation = document.latest_evaluation
             if evaluation is None:
                 continue
-            code = enum_value_display("evaluation_value", int(evaluation.value))
-            weight = enum_weight("evaluation_value", code)
-            if weight is not None:
-                weights.append(weight)
-        if not weights:
-            return None
-        return sum(weights) / len(weights)
+            value = int(evaluation.value)
+            evaluation_counts[value] = evaluation_counts.get(value, 0) + 1
+        return self.efficiency.average(evaluation_counts, len(documents))
 
     def _recent_documents(self, documents: Sequence[object]) -> List[RecentDocument]:
         ordered = sorted(

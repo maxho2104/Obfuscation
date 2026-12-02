@@ -563,6 +563,7 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
         self.statistics_tab = StatisticsWidget(
             self.db_manager.get_session(),
             self.settings.branch_id if self.settings.role == Role.BRANCH.value else None,
+            settings=self.settings,
         )
         self.tasks_tab = TaskDistributionWidget(
             self.db_manager.get_session(),
@@ -574,6 +575,7 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
             self.settings.role,
             self.settings.branch_id,
             self.settings.storage_path_obj(),
+            settings=self.settings,
         )
 
         self.tabs.addTab(self.dashboard_tab, STRINGS.tab_dashboard)
@@ -1593,6 +1595,8 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
             branch_id=branch_id or None,
             role=self.settings.role,
             storage_root=self.settings.storage_path_obj(),
+            settings=self.settings,
+            settings_manager=self._settings_manager,
             parent=self,
         )
         # Кнопка «Статистика» на панели сведений: диалог закрывается,

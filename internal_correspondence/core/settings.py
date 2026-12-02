@@ -88,6 +88,16 @@ class AppSettings:
     # Срок хранения записей Change (в днях); <= 0 — бессрочно
     changes_retention_days: int = DEFAULT_CHANGES_RETENTION_DAYS
 
+    # Формула коэффициента эффективности элемента ОШС (см. core/efficiency.py):
+    # веса оценок (JSON «код значения -> вес»), учёт неоценённых документов,
+    # собственная формула среднего балла (пусто — стандартное среднее
+    # взвешенное) и пороги цветовой подсветки; пустые значения — умолчания
+    efficiency_weights: str = ""
+    efficiency_count_unevaluated: str = "false"
+    efficiency_formula: str = ""
+    efficiency_threshold_low: str = "1.0"
+    efficiency_threshold_high: str = "2.0"
+
     def storage_path_obj(self) -> Path:
         """Возвращает путь к файловому хранилищу."""
         if self.storage_path:
