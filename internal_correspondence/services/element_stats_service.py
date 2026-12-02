@@ -21,8 +21,8 @@ from uuid import UUID
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
-from internal_correspondence.core.domain_pack import enum_weight
-from internal_correspondence.core.enum_registry import pack_enum_display
+from internal_correspondence.core.enums import enum_weight
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.orm.models import Employee, ScientificMaterial, Telegram
 from internal_correspondence.reports.statistics_service import Period
 
@@ -172,7 +172,7 @@ class ElementStatsService:
                 continue
             value = int(evaluation.value)
             evaluation_counts[value] = evaluation_counts.get(value, 0) + 1
-            code = pack_enum_display("evaluation_value", value)
+            code = enum_value_display("evaluation_value", value)
             weight = enum_weight("evaluation_value", code)
             if weight is not None:
                 weights.append(float(weight))

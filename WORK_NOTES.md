@@ -4217,3 +4217,81 @@ QStyleSheetStyle, который фон из модели (BackgroundRole) не 
 ### Проверка
 - Полный прогон `pytest tests -q` — **565 passed** (1 известное предупреждение DOCX);
   pyflakes — чисто.
+
+
+---
+
+## 2026-12-02 — Полный отказ от пакета предметной области
+
+### Решение
+- Пакет предметной области (white-label JSON) и файл строк дублировали друг друга;
+  принято решение убрать пакет целиком, все строки сосредоточить в коде.
+
+### Изменено
+- `utils/string_resources.py`: единственный источник строк. Добавлена таблица
+  `ENUM_STRINGS` (имя перечисления → ключ члена IntEnum → (код, метка)) — перенесена
+  из секции `enums` пакета; удалены строки пакета (`action_domain_pack`,
+  `title_domain_pack`, `dialog_domain_pack_save`, `msg_pack_*`); текст
+  `msg_unknown_codes_in_db` переписан без упоминания пакета.
+- `core/constants.py`: добавлены `EVALUATION_WEIGHTS` (веса оценок для среднего
+  балла), `IMPORT_DIR`, `AVATARS_DIR`, словарь `DIRECTORY_NAMES` и функция
+  `dir_name()` — вместо секции `directories` пакета.
+- `core/enums.py` (новый, вместо `core/domain_pack.py` + `core/enum_registry.py`):
+  реестр `ENUM_CLASSES` и функции `enum_label/enum_labels/enum_codes/enum_code_of/
+  enum_weight/enum_choices/enum_value_key/enum_value_display/enum_name_for_class`
+  (бывшие `pack_enum_*`/`pack_key_for_enum_class` переименованы). Концепция
+  `deprecated` удалена — в пакете не было ни одного устаревшего значения.
+- `services/enum_validation.py`: проверка значений БД — по диапазону IntEnum,
+  без пакета.
+- `orm/labels.py`: удалён слой переопределений меток пакетом; метки — только из
+  метаданных моделей. `orm/models.py`: краткие метки `WorkGroupMembership.start_date/
+  end_date` приведены к значениям, которые раньше давал пакет («Начало в группе»,
+  «Конец в группе»).
+- `core/settings.py` и `settings.ini`: удалена настройка `domain_pack` (остаток
+  ключа в старых INI игнорируется).
+- `gui/application.py`: удалены пункт меню «Пакет предметной области...», метод
+  `_export_domain_pack`, инициализация пакета при старте; предупреждение валидации
+  БД показывается с заголовком «Внимание».
+- `importexport/export_service.py`: `meta.json` больше не содержит `pack_id`/
+  `pack_version` (остались `app`, `exported_at`, `summary`).
+  `importexport/import_service.py`: удалена проверка `_check_pack_compatibility`;
+  архивы старого формата с pack-полями в `meta.json` импортируются без предупреждений.
+- `scripts_dev/schema_docs/model.py`: удалён вызов `init_domain_pack()`.
+- Все места использования (~30 файлов в `internal_correspondence/`, `tests/`,
+  `scripts_dev/`) переведены на `core/enums.py` и `core/constants.py`.
+
+### Удалено
+- `core/domain_pack.py`, `core/enum_registry.py`,
+  `core/domain_pack.default.json`, корневой `domain_pack.json`,
+  `scripts_dev/pack_editor.py`, `scripts_dev/update_pack_strings.py`,
+  `tests/test_domain_pack.py`, `tests/test_domain_pack_integration.py`,
+  `tests/test_pack_editor.py`.
+
+### Тесты
+- Новый `tests/test_enums.py`: директории, аксессоры перечислений (включая
+  соответствие `ENUM_CLASSES` ↔ `ENUM_STRINGS`), `meta.json` без pack-полей,
+  импорт архивов старого формата, валидация значений БД.
+- `tests/test_enum_int_storage.py`: тест deprecated-значений заменён на проверку
+  полноты `enum_choices`.
+- `tests/test_branch_export.py`: ассерт meta.json обновлён (pack-полей нет).
+
+### Документация
+- `AGENTS.md`: инвариант 1 переписан («строки и перечисления — только из центральных
+  модулей»), инвариант 2 — формат `meta.json` без pack-полей.
+- `README.md`: раздел «Пакет предметной области» заменён на «Строки и перечисления»;
+  упоминание пакета в разделе «Перечисления» убрано.
+- `tasks.md`, `Refactoring_plan.md`: ссылки на `update_pack_strings.py` убраны.
+
+### Проверка
+- `pytest tests -q` — **534 passed, 1 failed**: единственное падение —
+  известный дата-зависимый `tests/test_dashboard.py::test_service_counts_and_average`
+  (см. примечание ниже), к рефакторингу отношения не имеет.
+- Импорт GUI — OK; pyflakes по `internal_correspondence/` — чисто.
+
+### Отложено / примечания
+- Формат обмена: новые архивы не содержат `pack_id`/`pack_version`; старые
+  архивы с этими полями импортируются (поля игнорируются). Обмен между версиями
+  приложения «до» и «после» рефакторинга возможен в обе стороны.
+- Известное дата-зависимое падение `tests/test_dashboard.py::
+  test_service_counts_and_average` (задача с end_date 31.12.2026 попадает в окно
+  «скоро истекает») к рефакторингу отношения не имеет.

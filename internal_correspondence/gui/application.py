@@ -27,16 +27,10 @@ from internal_correspondence.core.constants import (
     LOGS_DIR,
     ReportType,
     Role,
-)
-from internal_correspondence.core.enum_registry import pack_enum_display
-from internal_correspondence.core.database import DatabaseManager
-from internal_correspondence.core.domain_pack import (
-    DomainPackError,
     dir_name,
-    get_domain_pack,
-    init_domain_pack,
-    save_domain_pack,
 )
+from internal_correspondence.core.database import DatabaseManager
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.core.logging_config import configure_logging, get_logger
 from internal_correspondence.core.settings import AppSettings, SettingsManager
 from internal_correspondence.gui.attached_files_widget import (
@@ -134,7 +128,7 @@ from internal_correspondence.services.reference_service import (
     TerritorialUnitService,
 )
 from internal_correspondence.text_import import ImporterConfig
-from internal_correspondence.utils.string_resources import STRINGS, reload_strings
+from internal_correspondence.utils.string_resources import STRINGS
 
 logger = get_logger("application")
 
@@ -217,27 +211,27 @@ def _format_employees(employees) -> str:
 
 def _format_material_type(value) -> str:
     """Краткий код типа материала из пакета предметной области."""
-    return pack_enum_display("material_type", value)
+    return enum_value_display("material_type", value)
 
 
 def _format_telegram_type(value) -> str:
     """Краткий код типа телеграммы из пакета предметной области."""
-    return pack_enum_display("telegram_type", value)
+    return enum_value_display("telegram_type", value)
 
 
 def _format_report_type(value) -> str:
     """Краткий код типа доклада из пакета предметной области."""
-    return pack_enum_display("telegram_report_type", value)
+    return enum_value_display("telegram_report_type", value)
 
 
 def _format_task_type(value) -> str:
     """Краткий код типа задачи из пакета предметной области."""
-    return pack_enum_display("scientific_task_type", value)
+    return enum_value_display("scientific_task_type", value)
 
 
 def _format_source_type(value) -> str:
     """Краткий код типа источника из пакета предметной области."""
-    return pack_enum_display("source_type", value)
+    return enum_value_display("source_type", value)
 
 
 def _format_departments(departments) -> str:
@@ -820,11 +814,6 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
         oshm_action = QAction(STRINGS.action_oshm, self)
         oshm_action.triggered.connect(self._open_oshm)
         data_menu.addAction(oshm_action)
-
-        data_menu.addSeparator()
-        domain_pack_action = QAction(STRINGS.action_domain_pack, self)
-        domain_pack_action.triggered.connect(self._export_domain_pack)
-        data_menu.addAction(domain_pack_action)
 
         # Меню "Вид" — оформление
         view_menu = menubar.addMenu(STRINGS.menu_view)
@@ -1591,33 +1580,6 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
                     output,
                 )
 
-    def _export_domain_pack(self) -> None:
-        """Выгружает активный пакет предметной области в JSON-файл."""
-        path, _ = QFileDialog.getSaveFileName(
-            self,
-            STRINGS.dialog_domain_pack_save,
-            "domain_pack.json",
-            "JSON (*.json)",
-        )
-        if not path:
-            return
-        try:
-            save_domain_pack(get_domain_pack(), Path(path))
-        except OSError as exc:
-            logger.exception("Ошибка сохранения пакета предметной области")
-            QMessageBox.critical(
-                self, STRINGS.title_error, STRINGS.msg_pack_save_error.format(error=exc)
-            )
-            return
-        answer = QMessageBox.question(
-            self,
-            STRINGS.title_domain_pack,
-            STRINGS.msg_pack_saved_use.format(path=path),
-        )
-        if answer == QMessageBox.Yes:
-            self.settings.domain_pack = path
-            SettingsManager().save(self.settings)
-
     def _open_oshm(self) -> None:
         """Открывает диалог ОШС: головной офис видит все филиалы, филиал — себя."""
         is_head_office = self.settings.role == Role.HEAD_OFFICE.value
@@ -1718,18 +1680,6 @@ def run_application(argv: List[str]) -> int:
     _ensure_storage_dirs(settings.storage_path_obj())
     apply_theme(app, settings.theme)
 
-    # Пакет предметной области: внешний файл из настроек или встроенный
-    try:
-        init_domain_pack(Path(settings.domain_pack) if settings.domain_pack else None)
-    except DomainPackError as exc:
-        logger.exception("Ошибка загрузки пакета предметной области")
-        QMessageBox.warning(
-            None,
-            STRINGS.title_domain_pack,
-            STRINGS.msg_pack_load_error.format(path=settings.domain_pack, error=exc),
-        )
-    reload_strings()
-
     if not _authorize_or_reset_settings(app_dir):
         return 0
 
@@ -1774,7 +1724,7 @@ def run_application(argv: List[str]) -> int:
     except Exception:  # pylint: disable=broad-except
         logger.exception("Ошибка очистки устаревших записей Change")
 
-    # Проверка кодов перечислений в БД на соответствие активному пакету
+    # Проверка значений перечислений в БД на допустимость
     try:
         check_session = db_manager.get_session()
         try:
@@ -1784,7 +1734,7 @@ def run_application(argv: List[str]) -> int:
         if code_warnings:
             QMessageBox.warning(
                 None,
-                STRINGS.title_domain_pack,
+                STRINGS.title_attention,
                 STRINGS.msg_unknown_codes_in_db + "\n".join(code_warnings),
             )
     except Exception:  # pylint: disable=broad-except

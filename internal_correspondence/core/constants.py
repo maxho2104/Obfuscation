@@ -25,9 +25,9 @@ class ChangeOperation(IntEnum):
 class MaterialType(IntEnum):
     """Тип научного материала.
 
-    Имена членов совпадают с ключами пакетного перечисления
-    ``material_type``; значения хранятся в БД как целые числа,
-    краткий текст («С», «ДОК»…) определяется пакетом предметной области.
+    Значения хранятся в БД как целые числа; краткий текст («С», «ДОК»…)
+    и метки определяются таблицей ``ENUM_STRINGS`` в
+    ``utils/string_resources.py`` (ключи — имена членов в нижнем регистре).
     """
 
     MESSAGE = 0
@@ -39,7 +39,7 @@ class MaterialType(IntEnum):
 
 
 class EvaluationValue(IntEnum):
-    """Значение оценки научного материала (вес — в пакете предметной области)."""
+    """Значение оценки научного материала (веса — в EVALUATION_WEIGHTS)."""
 
     USELESS = 0
     INTERESTING = 1
@@ -86,6 +86,14 @@ class SourceType(IntEnum):
     MASS_MEDIA = 4
 
 
+# Веса значений оценок (средний балл в статистике и дашборде)
+EVALUATION_WEIGHTS = {
+    EvaluationValue.USELESS: 0,
+    EvaluationValue.INTERESTING: 1,
+    EvaluationValue.USEFUL: 2,
+    EvaluationValue.IMPORTANT: 3,
+}
+
 # Имя INI-файла настроек
 CONFIG_FILE_NAME = "settings.ini"
 
@@ -100,10 +108,30 @@ BACKUPS_DIR = "Backups"
 FILES_DIR = "Файлы"
 TEMPLATES_DIR = "Шаблоны"
 EXPORT_DIR = "Экспорт"
+IMPORT_DIR = "Импорт"
 
 # Поддиректории прикреплённых файлов
 MATERIAL_FILES_DIR = "Научные материалы"
 TELEGRAM_FILES_DIR = "Телеграммы"
+
+# Поддиректория аватарок элементов ОШС
+AVATARS_DIR = "Аватарки"
+
+# Имена служебных директорий по ключам
+DIRECTORY_NAMES = {
+    "files": FILES_DIR,
+    "templates": TEMPLATES_DIR,
+    "export": EXPORT_DIR,
+    "import": IMPORT_DIR,
+    "material_files": MATERIAL_FILES_DIR,
+    "telegram_files": TELEGRAM_FILES_DIR,
+    "avatars": AVATARS_DIR,
+}
+
+
+def dir_name(key: str) -> str:
+    """Возвращает имя служебной директории по ключу (неизвестный — как есть)."""
+    return DIRECTORY_NAMES.get(key, key)
 
 # Локализация
 DEFAULT_LANGUAGE = "ru"

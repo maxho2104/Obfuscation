@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from sqlalchemy.orm import Session
 
-from internal_correspondence.core.domain_pack import enum_codes
+from internal_correspondence.core.enums import enum_codes
 from internal_correspondence.services.evaluation_import_writer import (
     EvaluationImportWriter,
     EvaluationWriteError,

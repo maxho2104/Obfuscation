@@ -5,7 +5,7 @@ from datetime import date, datetime
 from typing import Any, Dict, Optional
 
 from internal_correspondence.core.constants import ScientificTaskType
-from internal_correspondence.core.domain_pack import enum_code_of, enum_label
+from internal_correspondence.core.enums import enum_code_of, enum_label
 from internal_correspondence.orm.models import (
     AcademicTitle,
     Branch,

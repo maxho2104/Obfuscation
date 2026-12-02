@@ -16,8 +16,8 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from internal_correspondence.core.domain_pack import enum_label, enum_weight
-from internal_correspondence.core.enum_registry import pack_enum_display
+from internal_correspondence.core.enums import enum_label, enum_weight
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.gui.theme import current_theme
 from internal_correspondence.reports.statistics_service import (
     _MONTH_NAMES,
@@ -71,14 +71,14 @@ def _evaluation_color(value: int) -> QColor:
 
 def _evaluation_sort_key(value: int) -> Tuple[int, int]:
     """Сортировка оценок: по убыванию веса (В, П, И, Б)."""
-    code = pack_enum_display("evaluation_value", value)
+    code = enum_value_display("evaluation_value", value)
     weight = enum_weight("evaluation_value", code)
     return (-weight if weight is not None else 0, value)
 
 
 def _evaluation_short(value: int) -> str:
     """Сокращённое наименование оценки (код перечисления: Б, И, П, В)."""
-    return pack_enum_display("evaluation_value", value)
+    return enum_value_display("evaluation_value", value)
 
 
 def _evaluation_full(value: int) -> str:

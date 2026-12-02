@@ -12,7 +12,7 @@ from typing import Any, Dict
 from docxtpl import DocxTemplate
 
 from internal_correspondence.core.constants import ReportType
-from internal_correspondence.core.domain_pack import dir_name
+from internal_correspondence.core.constants import dir_name
 from internal_correspondence.utils.string_resources import STRINGS
 
 

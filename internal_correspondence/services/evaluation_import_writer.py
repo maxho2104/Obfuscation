@@ -10,7 +10,7 @@ from typing import Optional, Tuple
 from sqlalchemy import select
 
 from internal_correspondence.core.constants import EvaluationValue
-from internal_correspondence.core.domain_pack import enum_codes
+from internal_correspondence.core.enums import enum_codes
 from internal_correspondence.orm.models import (
     Evaluation,
     EvaluationList,

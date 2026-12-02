@@ -8,7 +8,6 @@ from typing import Dict, Iterable, List, Optional, Tuple
 from sqlalchemy import Table
 from sqlalchemy.orm import configure_mappers
 
-from internal_correspondence.core.domain_pack import init_domain_pack
 from internal_correspondence.orm.base import Base
 from internal_correspondence.orm.labels import entity_label, field_label
 from internal_correspondence.text_import.repository import import_log, import_rows
@@ -374,7 +373,6 @@ def _collect_table(table: Table, model: Optional[object], domain: str) -> TableI
 
 def collect_schema() -> Dict[str, TableInfo]:
     """Возвращает все таблицы схемы, включая ассоциативные и служебные."""
-    init_domain_pack()
     configure_mappers()
     models = _mapper_by_table()
 

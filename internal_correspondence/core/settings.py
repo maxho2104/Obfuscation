@@ -36,9 +36,6 @@ class AppSettings:
     # Тема оформления (light/dark)
     theme: str = "light"
 
-    # Путь к внешнему пакету предметной области (пусто — встроенный)
-    domain_pack: str = ""
-
     # Геометрия главного окна (QByteArray.saveGeometry в Base64)
     window_geometry: str = ""
 

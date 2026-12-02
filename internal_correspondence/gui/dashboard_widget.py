@@ -45,7 +45,7 @@ from PyQt5.QtWidgets import (
 )
 
 from internal_correspondence.core.constants import EvaluationValue, Role
-from internal_correspondence.core.enum_registry import pack_enum_display
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.reports.dashboard_service import (
     DashboardData,
     DashboardFilter,
@@ -100,7 +100,7 @@ _EVALUATION_COLORS_BY_VALUE = (
 def _evaluation_color(code: str, fallback_index: int) -> QColor:
     """Цвет оценки по краткому коду пакета (через значение перечисления)."""
     for member in EvaluationValue:
-        if pack_enum_display("evaluation_value", int(member)) == code:
+        if enum_value_display("evaluation_value", int(member)) == code:
             value = int(member)
             if 0 <= value < len(_EVALUATION_COLORS_BY_VALUE):
                 return QColor(_EVALUATION_COLORS_BY_VALUE[value])

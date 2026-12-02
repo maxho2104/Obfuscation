@@ -6,8 +6,8 @@ from typing import Any, List, Optional, Sequence, Set, Tuple
 from PyQt5.QtCore import QAbstractTableModel, QMimeData, QModelIndex, Qt
 from PyQt5.QtGui import QBrush
 
-from internal_correspondence.core.domain_pack import enum_label
-from internal_correspondence.core.enum_registry import pack_enum_display
+from internal_correspondence.core.enums import enum_label
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.gui.theme import current_theme
 from internal_correspondence.orm.labels import field_short_label
 from internal_correspondence.orm.models import ScientificTask
@@ -46,7 +46,7 @@ def task_type_code(task: ScientificTask) -> str:
     if value is None:
         return ""
     try:
-        return pack_enum_display("scientific_task_type", int(value)) or ""
+        return enum_value_display("scientific_task_type", int(value)) or ""
     except (TypeError, ValueError):
         return str(value)
 

@@ -2,21 +2,16 @@
 
 import json
 import zipfile
-from datetime import date
 from pathlib import Path
 
 import pytest
 
 from internal_correspondence.core.constants import MaterialType
 from internal_correspondence.core.database import DatabaseManager
-from internal_correspondence.core.domain_pack import (
-    load_domain_pack,
-    set_domain_pack,
-)
-from internal_correspondence.core.enum_registry import (
-    pack_enum_choices,
-    pack_enum_display,
-    pack_enum_key,
+from internal_correspondence.core.enums import (
+    enum_choices,
+    enum_value_display,
+    enum_value_key,
 )
 from internal_correspondence.importexport.export_service import ExportService
 from internal_correspondence.orm.models import (
@@ -78,31 +73,19 @@ def test_enum_exported_as_integer(db_manager: DatabaseManager, tmp_path: Path) -
     )
 
 
-def test_pack_enum_display(db_manager: DatabaseManager) -> None:
-    """Краткий текст определяется пакетом; неизвестные значения не падают."""
-    assert pack_enum_display("material_type", int(MaterialType.MESSAGE)) == "С"
-    assert pack_enum_display("material_type", int(MaterialType.TECHNICAL_DOCUMENT)) == "ТДОК"
-    assert pack_enum_display("material_type", None) == ""
-    assert pack_enum_display("material_type", 99) == "99"
-    assert pack_enum_key("material_type", int(MaterialType.REPORT)) == "report"
+def test_enum_value_display(db_manager: DatabaseManager) -> None:
+    """Краткий текст берётся из ENUM_STRINGS; неизвестные значения не падают."""
+    assert enum_value_display("material_type", int(MaterialType.MESSAGE)) == "С"
+    assert enum_value_display("material_type", int(MaterialType.TECHNICAL_DOCUMENT)) == "ТДОК"
+    assert enum_value_display("material_type", None) == ""
+    assert enum_value_display("material_type", 99) == "99"
+    assert enum_value_key("material_type", int(MaterialType.REPORT)) == "report"
 
 
-def test_pack_enum_choices_excludes_deprecated(
-    db_manager: DatabaseManager, tmp_path: Path
-) -> None:
-    """Значения, помеченные в пакете deprecated, не попадают в выбор."""
-    data = json.loads(
-        Path("internal_correspondence/core/domain_pack.default.json").read_text(encoding="utf-8")
-    )
-    for value in data["enums"]["material_type"]["values"]:
-        if value["key"] == "report":
-            value["deprecated"] = True
-    pack_path = tmp_path / "pack.json"
-    pack_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    set_domain_pack(load_domain_pack(pack_path))
-    try:
-        values = [value for value, _text in pack_enum_choices("material_type")]
-        assert int(MaterialType.REPORT) not in values
-        assert int(MaterialType.MESSAGE) in values
-    finally:
-        set_domain_pack(None)
+def test_enum_choices_cover_all_members(db_manager: DatabaseManager) -> None:
+    """Выбор комбобоксов содержит все значения перечисления в формате «метка (код)»."""
+    choices = enum_choices("material_type")
+    assert [value for value, _text in choices] == [
+        int(member) for member in MaterialType
+    ]
+    assert choices[0][1] == "Сообщение (С)"

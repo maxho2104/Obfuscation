@@ -20,8 +20,8 @@ from internal_correspondence.core.constants import (
     TelegramReportType,
     TelegramType,
 )
-from internal_correspondence.core.domain_pack import enum_label
-from internal_correspondence.core.enum_registry import pack_enum_display
+from internal_correspondence.core.enums import enum_label
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.orm.base import Base
 from internal_correspondence.orm.models import (
     Branch,
@@ -590,7 +590,7 @@ class ReportDataService:
             ]
             current_main = self._main_task_documents(current_docs)
             previous_main = self._main_task_documents(previous_docs)
-            code = pack_enum_display("evaluation_value", value)
+            code = enum_value_display("evaluation_value", value)
             details = []
             for item in current_docs:
                 task_codes = ", ".join(
@@ -626,7 +626,7 @@ class ReportDataService:
         ):
             current_docs = [item for item in current if item.report_type == value]
             previous_docs = [item for item in previous if item.report_type == value]
-            code = pack_enum_display("telegram_report_type", value)
+            code = enum_value_display("telegram_report_type", value)
             details = []
             for item in sorted(
                 current_docs,
@@ -880,9 +880,9 @@ class ReportDataService:
         )
         material_headers = [
             {
-                "code": pack_enum_display("material_type", value),
+                "code": enum_value_display("material_type", value),
                 "label": enum_label(
-                    "material_type", pack_enum_display("material_type", value)
+                    "material_type", enum_value_display("material_type", value)
                 ),
             }
             for value in MaterialType
@@ -947,7 +947,7 @@ class ReportDataService:
         """Считает документы по значениям пакетного перечисления."""
         rows = []
         for value in enum_class:
-            code = pack_enum_display(enum_name, value)
+            code = enum_value_display(enum_name, value)
             current = sum(
                 1 for document in current_documents if getattr(document, attribute) == value
             )
@@ -1012,7 +1012,7 @@ class ReportDataService:
         """Считает последние оценки материалов по категориям."""
         rows = []
         for value in EvaluationValue:
-            code = pack_enum_display("evaluation_value", value)
+            code = enum_value_display("evaluation_value", value)
             current = sum(
                 1
                 for document in current_materials
@@ -1062,7 +1062,7 @@ class ReportDataService:
             (item for item in documents if item.report_type is not None),
             key=lambda item: (item.outgoing_date or item.incoming_date or date.min, item.outgoing_number or ""),
         ):
-            code = pack_enum_display("telegram_report_type", telegram.report_type)
+            code = enum_value_display("telegram_report_type", telegram.report_type)
             addresses = ", ".join(
                 sorted(
                     {

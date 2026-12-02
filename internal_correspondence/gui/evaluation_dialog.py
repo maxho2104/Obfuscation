@@ -26,7 +26,7 @@ from PyQt5.QtWidgets import (
 from sqlalchemy.orm import Session
 
 from internal_correspondence.core.constants import EvaluationValue
-from internal_correspondence.core.enum_registry import pack_enum_choices
+from internal_correspondence.core.enums import enum_choices
 from internal_correspondence.orm.models import EvaluationList
 from internal_correspondence.services.evaluation_service import EvaluationService
 from internal_correspondence.utils.string_resources import STRINGS
@@ -53,7 +53,7 @@ class EvaluationAssignDialog(QDialog):
         layout = QVBoxLayout(self)
         form = QFormLayout()
         self.value_combo = QComboBox()
-        for value, text in pack_enum_choices("evaluation_value"):
+        for value, text in enum_choices("evaluation_value"):
             self.value_combo.addItem(text, value)
         form.addRow(STRINGS.label_evaluation_value, self.value_combo)
 

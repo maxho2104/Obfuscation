@@ -8,8 +8,8 @@ from typing import Any, Dict, List, Optional, Tuple, Type
 from sqlalchemy.orm import Session
 
 from internal_correspondence.core.constants import EvaluationValue
-from internal_correspondence.core.domain_pack import enum_label, enum_weight
-from internal_correspondence.core.enum_registry import pack_enum_display
+from internal_correspondence.core.enums import enum_label, enum_weight
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.orm.base import Base
 from internal_correspondence.orm.labels import entity_label
 from internal_correspondence.orm.models import AddedTask
@@ -403,7 +403,7 @@ class StatisticsService:
             # Регистрируем все значения перечисления, чтобы строки с нулевым
             # количеством тоже попали в отчёт
             for member in EvaluationValue:
-                code = pack_enum_display("evaluation_value", int(member))
+                code = enum_value_display("evaluation_value", int(member))
                 register(int(member), enum_label("evaluation_value", code))
 
         for document in documents:
@@ -536,7 +536,7 @@ class StatisticsService:
             evaluation = document.latest_evaluation
             if evaluation is None:
                 continue
-            code = pack_enum_display("evaluation_value", evaluation.value)
+            code = enum_value_display("evaluation_value", evaluation.value)
             weight = enum_weight("evaluation_value", code)
             if weight is not None:
                 weights.append(weight)
@@ -635,7 +635,7 @@ class StatisticsService:
             evaluation = document.latest_evaluation
             if evaluation is None:
                 return []
-            code = pack_enum_display("evaluation_value", evaluation.value)
+            code = enum_value_display("evaluation_value", evaluation.value)
             return [(int(evaluation.value), enum_label("evaluation_value", code))]
 
         return []
@@ -665,7 +665,7 @@ class StatisticsService:
     @staticmethod
     def _source_label(source: Any) -> str:
         """Формирует подпись источника данных."""
-        code = pack_enum_display("source_type", source.type)
+        code = enum_value_display("source_type", source.type)
         label = enum_label("source_type", code)
         if source.comment:
             label = f"{label} ({source.comment})"

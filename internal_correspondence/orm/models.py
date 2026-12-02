@@ -34,7 +34,7 @@ from internal_correspondence.core.constants import (
     TelegramReportType,
     TelegramType,
 )
-from internal_correspondence.core.enum_registry import pack_enum_display
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.orm.base import Base, IntEnumType
 
 
@@ -594,11 +594,11 @@ class WorkGroupMembership(Base, ChangeTrackedMixin):
     )
     start_date: Mapped[Optional[date]] = mapped_column(
         Date, nullable=True,
-        info={"label": "Начало работы в рабочей группе", "short": "Начало"},
+        info={"label": "Начало работы в рабочей группе", "short": "Начало в группе"},
     )
     end_date: Mapped[Optional[date]] = mapped_column(
         Date, nullable=True,
-        info={"label": "Конец работы в рабочей группе", "short": "Окончание"},
+        info={"label": "Конец работы в рабочей группе", "short": "Конец в группе"},
     )
 
     employee: Mapped["Employee"] = relationship(
@@ -999,12 +999,12 @@ class EvaluationMixin:
         if documents_count <= 0:
             return ""
         if documents_count == 1:
-            return pack_enum_display("evaluation_value", evaluation.value)
+            return enum_value_display("evaluation_value", evaluation.value)
         share = 1.0 / documents_count
         return (
             f"{share:.2f}".replace(".", ",")
             + " "
-            + pack_enum_display("evaluation_value", evaluation.value)
+            + enum_value_display("evaluation_value", evaluation.value)
         )
 
 

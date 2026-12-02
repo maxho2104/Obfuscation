@@ -1,19 +1,12 @@
 """Централизованное хранилище строковых ресурсов интерфейса.
 
-Все пользовательские тексты (заголовки, метки, сообщения) описываются здесь
-для упрощения будущей локализации.
-
-Активный пакет предметной области (``core/domain_pack.py``) может
-переопределять любые строки через секцию ``strings`` — переопределения
-применяются вызовом :func:`reload_strings` после смены пакета.
+Все пользовательские тексты (заголовки, метки, сообщения, коды и метки
+значений перечислений) описываются здесь для упрощения будущей
+локализации. Это единственный источник строк приложения.
 """
 
-from dataclasses import dataclass, fields
-
-from internal_correspondence.core.domain_pack import get_domain_pack
-from internal_correspondence.core.logging_config import get_logger
-
-logger = get_logger("string_resources")
+from dataclasses import dataclass
+from typing import Dict, Tuple
 
 
 @dataclass
@@ -108,7 +101,6 @@ class AppStrings:
     action_import_primary: str = "Загрузка первичных данных..."
     action_import_actual: str = "Загрузка актуальных данных..."
     action_oshm: str = "ОШС"
-    action_domain_pack: str = "Пакет предметной области..."
     action_generate_report: str = "Сформировать отчёт"
 
     # --- Заголовки диалогов ---
@@ -118,7 +110,6 @@ class AppStrings:
     title_oshm: str = "ОШС"
     title_confirm: str = "Подтверждение"
     title_attention: str = "Внимание"
-    title_domain_pack: str = "Пакет предметной области"
     title_generate_report: str = "Формирование отчёта"
 
     # --- Экспорт/импорт ---
@@ -165,19 +156,10 @@ class AppStrings:
     msg_import_canceled: str = "Импорт отменён пользователем."
     msg_missing_recorded: str = "Запросов контрагенту добавлено: {count}"
 
-    # --- Пакет предметной области ---
-    dialog_domain_pack_save: str = "Выгрузить пакет предметной области"
-    msg_pack_save_error: str = "Не удалось сохранить файл:\n{error}"
-    msg_pack_saved_use: str = (
-        "Пакет сохранён:\n{path}\n\nИспользовать этот файл как активный пакет?\n"
-        "(изменение вступит в силу после перезапуска приложения)"
-    )
-    msg_pack_load_error: str = (
-        "Не удалось загрузить пакет '{path}':\n{error}\n\n"
-        "Будет использован встроенный пакет по умолчанию."
-    )
+    # --- Проверка значений перечислений в БД ---
     msg_unknown_codes_in_db: str = (
-        "В базе данных есть значения, отсутствующие в активном пакете:\n\n"
+        "В базе данных есть значения, отсутствующие среди допустимых "
+        "значений перечислений:\n\n"
     )
 
     # --- ОШС ---
@@ -741,17 +723,47 @@ class AppStrings:
 STRINGS = AppStrings()
 
 
-def reload_strings() -> None:
-    """Применяет переопределения строк из активного пакета предметной области.
-
-    Неизвестные ключи секции ``strings`` игнорируются с предупреждением
-    в журнале. Вызывается после загрузки/смены пакета.
-    """
-    overrides = get_domain_pack().strings()
-    defaults = AppStrings()
-    known = {fld.name for fld in fields(defaults)}
-    for key in overrides:
-        if key not in known:
-            logger.warning("Пакет переопределяет неизвестную строку: %s", key)
-    for name in known:
-        setattr(STRINGS, name, overrides.get(name, getattr(defaults, name)))
+# Коды и метки значений перечислений: имя перечисления -> ключ члена
+# IntEnum (имя в нижнем регистре, см. core/constants.py) -> (код, метка).
+# Код — краткий текст для таблиц и комбобоксов («метка (код)»), он же
+# попадает в отчёты и диаграммы.
+ENUM_STRINGS: Dict[str, Dict[str, Tuple[str, str]]] = {
+    "material_type": {
+        "message": ("С", "Сообщение"),
+        "document": ("ДОК", "Документ"),
+        "reference": ("СПР", "Справка"),
+        "product_sample": ("ОП", "Образец продукции"),
+        "technical_document": ("ТДОК", "Технический документ"),
+        "report": ("Д", "Доклад"),
+    },
+    "evaluation_value": {
+        "useless": ("Б", "Бесполезно"),
+        "interesting": ("И", "Интересно"),
+        "useful": ("П", "Полезно"),
+        "important": ("В", "Важно"),
+    },
+    "scientific_task_type": {
+        "main": ("ОЗ", "Основная задача"),
+        "additional": ("ДЗ", "Дополнительная задача"),
+    },
+    "telegram_type": {
+        "thematic": ("Т", "Тематическая"),
+        "progress_report": ("ОХР", "О ходе работ"),
+        "results_report": ("ОДР", "О достигнутых результатах"),
+    },
+    "telegram_report_type": {
+        "reported": ("ДР", "Доложено руководителю"),
+        "urgently_reported": ("СДР", "Срочно доложено руководителю"),
+    },
+    "source_type": {
+        "analytical": ("А", "Аналитический"),
+        "instrumental": ("И", "Инструментальный"),
+        "differentiated": ("Д", "Дифференцированный"),
+        "verification": ("П", "Проверочный"),
+        "mass_media": ("СМИ", "Средства массовой информации"),
+    },
+    "report_type": {
+        "month": ("МЕС", "За месяц"),
+        "half_year": ("ПОЛ", "За полугодие"),
+    },
+}

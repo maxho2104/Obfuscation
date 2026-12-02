@@ -29,7 +29,7 @@ from PyQt5.QtWidgets import (
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
-from internal_correspondence.core.enum_registry import pack_enum_choices
+from internal_correspondence.core.enums import enum_choices
 from internal_correspondence.gui.edit_elements import ItemsPickerDialog
 from internal_correspondence.gui.filter_model import (
     FilterCondition,
@@ -223,7 +223,7 @@ class AddFilterDialog(QDialog):
         self.enum_list.clear()
         if pack_enum is None:
             return
-        for value, text in pack_enum_choices(pack_enum):
+        for value, text in enum_choices(pack_enum):
             item = QListWidgetItem(text)
             item.setData(Qt.UserRole, value)
             item.setFlags(item.flags() | Qt.ItemIsUserCheckable)

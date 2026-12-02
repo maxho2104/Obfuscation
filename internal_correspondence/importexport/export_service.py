@@ -15,7 +15,7 @@ from internal_correspondence.core.constants import (
     ChangeOperation,
     Role,
 )
-from internal_correspondence.core.domain_pack import dir_name, get_domain_pack
+from internal_correspondence.core.constants import dir_name
 from internal_correspondence.core.logging_config import get_logger
 from internal_correspondence.importexport.branch_scope import (
     branches_for_change,
@@ -437,11 +437,8 @@ class ExportService:
         changes: List[Change],
     ) -> None:
         """Упаковывает JSON и файлы в ZIP-архив."""
-        pack = get_domain_pack()
         meta = {
             "app": "internal-correspondence",
-            "pack_id": pack.id,
-            "pack_version": pack.version,
             "exported_at": datetime.now(timezone.utc).isoformat(),
             "summary": self._summary(changes),
         }

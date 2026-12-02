@@ -43,8 +43,8 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from internal_correspondence.core.domain_pack import enum_label
-from internal_correspondence.core.enum_registry import pack_enum_display
+from internal_correspondence.core.enums import enum_label
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.core.logging_config import get_logger
 from internal_correspondence.gui.attached_files_widget import _explorer_select_command
 from internal_correspondence.gui.oshm_element_charts import (
@@ -621,7 +621,7 @@ class ElementDetailsPanel(QWidget):
         values = sorted(stats.evaluation_counts)
         self.eval_table.setRowCount(len(values))
         for row, value in enumerate(values):
-            short = pack_enum_display("evaluation_value", value)
+            short = enum_value_display("evaluation_value", value)
             value_item = QTableWidgetItem(
                 enum_label("evaluation_value", short)
             )
