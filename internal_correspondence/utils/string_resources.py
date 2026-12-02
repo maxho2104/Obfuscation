@@ -178,6 +178,34 @@ class AppStrings:
     msg_avatar_remove_confirm: str = "Удалить аватарку элемента?"
     oshm_avatar_placeholder: str = "Нет изображения"
     oshm_coefficient: str = "Коэффициент эффективности"
+    oshm_formula_button_tooltip: str = "Настроить формулу коэффициента эффективности"
+    dialog_efficiency_title: str = "Формула коэффициента эффективности"
+    efficiency_formula_hint: str = (
+        "Коэффициент — среднее арифметическое весов оценок документов "
+        "элемента за выбранный период."
+    )
+    efficiency_weights_group: str = "Веса оценок"
+    efficiency_count_unevaluated: str = (
+        "Учитывать неоценённые документы (вес 0)"
+    )
+    efficiency_custom_group: str = "Своя формула"
+    efficiency_custom_enable: str = "Использовать свою формулу"
+    efficiency_var_count: str = "{name} — количество оценок «{label}»"
+    efficiency_var_weight: str = "{name} — вес оценки «{label}»"
+    efficiency_var_totals: str = (
+        "n_eval — всего оценённых, n_none — без оценки, n_all — всего документов"
+    )
+    efficiency_formula_functions_hint: str = (
+        "Разрешены: числа, + - * / // % , скобки, функции min, max, abs, round, sqrt."
+    )
+    msg_efficiency_formula_invalid: str = "Ошибка в формуле: {error}"
+    efficiency_thresholds_group: str = "Подсветка коэффициента"
+    efficiency_threshold_low: str = "Красный ниже:"
+    efficiency_threshold_high: str = "Зелёный от:"
+    msg_efficiency_thresholds_invalid: str = (
+        "Нижний порог подсветки должен быть меньше верхнего."
+    )
+    button_reset_defaults: str = "Сбросить"
     oshm_save_tooltip: str = "Сохранить карточку в документ Word"
     oshm_save_title: str = "Сохранить карточку"
     oshm_save_filter: str = "Документ Word (*.docx)"

@@ -8,7 +8,8 @@ from typing import Any, Dict, List, Optional, Tuple, Type
 from sqlalchemy.orm import Session
 
 from internal_correspondence.core.constants import EvaluationValue
-from internal_correspondence.core.enums import enum_label, enum_weight
+from internal_correspondence.core.efficiency import EfficiencyConfig
+from internal_correspondence.core.enums import enum_label
 from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.orm.base import Base
 from internal_correspondence.orm.labels import entity_label
@@ -302,9 +303,16 @@ def build_month_period(year: int, month: int, financial: bool = False) -> Period
 class StatisticsService:
     """Выполняет статистические подсчёты по документам."""
 
-    def __init__(self, session: Session, branch_id: Optional[str] = None) -> None:
+    def __init__(
+        self,
+        session: Session,
+        branch_id: Optional[str] = None,
+        efficiency: Optional[EfficiencyConfig] = None,
+    ) -> None:
         self.session = session
         self.branch_id = branch_id
+        # Формула среднего балла (веса оценок, учёт неоценённых документов)
+        self.efficiency = efficiency or EfficiencyConfig()
 
     def calculate(self, query: StatisticsQuery) -> StatisticsResult:
         """Выполняет подсчёт по заданным параметрам."""
@@ -525,26 +533,30 @@ class StatisticsService:
         query: StatisticsQuery,
         search_period: Period,
     ) -> Optional[str]:
-        """Средний балл последних оценок документов периода (по весам пакета)."""
+        """Средний балл последних оценок документов периода.
+
+        Считается по формуле коэффициента эффективности (веса оценок, учёт
+        неоценённых документов либо собственная формула — см.
+        core/efficiency.py).
+        """
         if query.criterion != CRITERION_EVALUATION:
             return None
-        weights = []
+        evaluation_counts: Dict[int, int] = {}
+        total = 0
         for document in documents:
             document_date = self._document_date(document)
             if document_date is None or not search_period.contains(document_date):
                 continue
+            total += 1
             evaluation = document.latest_evaluation
             if evaluation is None:
                 continue
-            code = enum_value_display("evaluation_value", evaluation.value)
-            weight = enum_weight("evaluation_value", code)
-            if weight is not None:
-                weights.append(weight)
-        if not weights:
+            value = int(evaluation.value)
+            evaluation_counts[value] = evaluation_counts.get(value, 0) + 1
+        average = self.efficiency.average(evaluation_counts, total)
+        if average is None:
             return None
-        return STRINGS.stats_avg_score.format(
-            value=f"{sum(weights) / len(weights):.2f}"
-        )
+        return STRINGS.stats_avg_score.format(value=f"{average:.2f}")
 
     def available_period_years(
         self,

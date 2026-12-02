@@ -21,8 +21,7 @@ from uuid import UUID
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
-from internal_correspondence.core.enums import enum_weight
-from internal_correspondence.core.enums import enum_value_display
+from internal_correspondence.core.efficiency import EfficiencyConfig
 from internal_correspondence.orm.models import Employee, ScientificMaterial, Telegram
 from internal_correspondence.reports.statistics_service import Period
 
@@ -69,8 +68,13 @@ def shift_period_year(period: Period, years: int) -> Period:
 class ElementStatsService:
     """Статистика документов, принадлежащих элементу ОШС."""
 
-    def __init__(self, session: Session) -> None:
+    def __init__(
+        self, session: Session, efficiency: Optional[EfficiencyConfig] = None
+    ) -> None:
         self.session = session
+        # Параметры формулы коэффициента эффективности (веса оценок и учёт
+        # неоценённых документов); без конфигурации — умолчания
+        self.efficiency = efficiency or EfficiencyConfig()
 
     def _document_matches(self, document, node_type: str, node_id: str) -> bool:
         """Проверяет принадлежность документа элементу (как критерии статистики)."""
@@ -154,11 +158,10 @@ class ElementStatsService:
 
     def _collect(
         self, documents, period: Period
-    ) -> Tuple[int, Dict[int, int], List[float], Dict[int, int]]:
-        """Собирает (количество, оценки по значениям, веса, типы документов)."""
+    ) -> Tuple[int, Dict[int, int], Dict[int, int]]:
+        """Собирает (количество, оценки по значениям, типы документов)."""
         count = 0
         evaluation_counts: Dict[int, int] = {}
-        weights: List[float] = []
         type_counts: Dict[int, int] = {}
         for document in documents:
             document_date = self._document_date(document)
@@ -172,11 +175,7 @@ class ElementStatsService:
                 continue
             value = int(evaluation.value)
             evaluation_counts[value] = evaluation_counts.get(value, 0) + 1
-            code = enum_value_display("evaluation_value", value)
-            weight = enum_weight("evaluation_value", code)
-            if weight is not None:
-                weights.append(float(weight))
-        return count, evaluation_counts, weights, type_counts
+        return count, evaluation_counts, type_counts
 
     def _stats_from(
         self,
@@ -185,19 +184,19 @@ class ElementStatsService:
         period: Period,
     ) -> ElementPeriodStats:
         """Считает показатели по уже загруженным документам."""
-        materials_count, mat_counts, mat_weights, mat_types = self._collect(
-            materials, period
-        )
-        telegrams_count, tel_counts, tel_weights, tel_types = self._collect(
-            telegrams, period
-        )
+        materials_count, mat_counts, mat_types = self._collect(materials, period)
+        telegrams_count, tel_counts, tel_types = self._collect(telegrams, period)
         evaluation_counts: Dict[int, int] = {}
         for source in (mat_counts, tel_counts):
             for value, count in source.items():
                 evaluation_counts[value] = evaluation_counts.get(value, 0) + count
         evaluated = sum(evaluation_counts.values())
-        weights = mat_weights + tel_weights
-        avg = round(sum(weights) / len(weights), 2) if weights else None
+        # Коэффициент эффективности — по формуле из настроек (веса оценок,
+        # учёт неоценённых документов либо собственная формула)
+        avg_raw = self.efficiency.average(
+            evaluation_counts, materials_count + telegrams_count
+        )
+        avg = round(avg_raw, 2) if avg_raw is not None else None
         return ElementPeriodStats(
             materials=materials_count,
             telegrams=telegrams_count,

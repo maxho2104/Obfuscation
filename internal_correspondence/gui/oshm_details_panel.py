@@ -3,7 +3,10 @@
 Выдвигается справа в диалоге ОШС по двойному щелчку на элементе дерева.
 Верхняя часть: аватарка с кнопками под изображением (+ добавить, − удалить),
 наименование элемента, поля данных, таблица оценок за выбранный период
-с коэффициентом эффективности в её заголовке (подсвечен цветом по значению). Ниже — задачи элемента и блок сравнения
+с коэффициентом эффективности в её заголовке (подсвечен цветом по значению);
+рядом с коэффициентом — кнопка-шестерёнка, открывающая редактор формулы
+его расчёта (веса оценок, учёт неоценённых документов, пороги подсветки).
+Ниже — задачи элемента и блок сравнения
 периодов: две трёхкольцевые диаграммы (текущий период и аналогичный период
 прошлого года). Содержимое панели прокручивается, поэтому блоки не
 наползают друг на друга при недостатке высоты. Кнопки действий («Скрыть»,
@@ -39,14 +42,22 @@ from PyQt5.QtWidgets import (
     QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
+from internal_correspondence.core.efficiency import (
+    EfficiencyConfig,
+    efficiency_config_from_settings,
+    store_efficiency_config,
+)
 from internal_correspondence.core.enums import enum_label
 from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.core.logging_config import get_logger
+from internal_correspondence.core.settings import AppSettings, SettingsManager
 from internal_correspondence.gui.attached_files_widget import _explorer_select_command
+from internal_correspondence.gui.efficiency_dialog import EfficiencyFormulaDialog
 from internal_correspondence.gui.oshm_element_charts import (
     ElementDonutWidget,
     PeriodSelectorWidget,
@@ -211,12 +222,25 @@ class ElementDetailsPanel(QWidget):
         self,
         session,
         storage_root: Optional[Path] = None,
+        settings: Optional[AppSettings] = None,
+        settings_manager: Optional[SettingsManager] = None,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
         self.session = session
         self._storage_root = storage_root
-        self._stats_service = ElementStatsService(session)
+        # Настройки приложения: формула коэффициента эффективности читается
+        # из них и сохраняется обратно после редактирования
+        self._settings = settings
+        self._settings_manager = settings_manager
+        self._efficiency = (
+            efficiency_config_from_settings(settings)
+            if settings is not None
+            else EfficiencyConfig()
+        )
+        self._stats_service = ElementStatsService(
+            session, efficiency=self._efficiency
+        )
         self.current_node: Optional[NodeRef] = None
         self._employee: Optional[Employee] = None
         # Пары «подпись — значение» полей карточки (для выгрузки в DOCX)
@@ -342,6 +366,17 @@ class ElementDetailsPanel(QWidget):
         self.coef_value.setFont(coef_font)
         self.coef_value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         eval_header.addWidget(self.coef_value)
+        # Шестерёнка — редактор формулы расчёта коэффициента
+        self.formula_btn = QToolButton()
+        self.formula_btn.setText("⚙")
+        self.formula_btn.setAutoRaise(True)
+        formula_font = self.formula_btn.font()
+        formula_font.setPointSize(formula_font.pointSize() + 2)
+        self.formula_btn.setFont(formula_font)
+        self.formula_btn.setToolTip(STRINGS.oshm_formula_button_tooltip)
+        self.formula_btn.setCursor(Qt.PointingHandCursor)
+        self.formula_btn.clicked.connect(self._edit_efficiency_formula)
+        eval_header.addWidget(self.formula_btn)
         eval_layout.addLayout(eval_header)
         self.eval_table = QTableWidget(0, 2)
         self.eval_table.setMinimumWidth(180)
@@ -486,21 +521,36 @@ class ElementDetailsPanel(QWidget):
     def _set_coefficient(self, value: Optional[float]) -> None:
         """Показывает коэффициент эффективности с подсветкой по значению.
 
-        Веса оценок лежат в диапазоне 0–3, поэтому: ниже 1 — красный,
-        от 1 до 2 — оранжевый, от 2 — зелёный; без оценок — прочерк без цвета.
+        Пороги подсветки берутся из формулы коэффициента: ниже
+        threshold_low — красный, от threshold_low до threshold_high —
+        оранжевый, от threshold_high — зелёный; без оценок — прочерк
+        без цвета.
         """
         if value is None:
             self.coef_value.setText(EMPTY)
             self.coef_value.setStyleSheet("")
             return
         self.coef_value.setText(f"{value:.2f}")
-        if value < 1.0:
+        if value < self._efficiency.threshold_low:
             color = self.COEF_COLOR_LOW
-        elif value < 2.0:
+        elif value < self._efficiency.threshold_high:
             color = self.COEF_COLOR_MID
         else:
             color = self.COEF_COLOR_HIGH
         self.coef_value.setStyleSheet(f"color: {color};")
+
+    def _edit_efficiency_formula(self) -> None:
+        """Открывает редактор формулы коэффициента и применяет результат."""
+        dialog = EfficiencyFormulaDialog(self._efficiency, parent=self)
+        if dialog.exec_() != QDialog.Accepted:
+            return
+        self._efficiency = dialog.config()
+        self._stats_service.efficiency = self._efficiency
+        # Сохраняем в settings.ini, если панель получила настройки
+        if self._settings is not None and self._settings_manager is not None:
+            store_efficiency_config(self._settings, self._efficiency)
+            self._settings_manager.save(self._settings)
+        self._refresh_stats()
 
     def _add_field(self, label: str, value: Optional[str]) -> None:
         text = value or EMPTY

@@ -38,7 +38,9 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
+from internal_correspondence.core.efficiency import efficiency_config_from_settings
 from internal_correspondence.core.logging_config import get_logger
+from internal_correspondence.core.settings import AppSettings
 from internal_correspondence.gui.theme import current_theme
 from internal_correspondence.orm.labels import entity_label
 from internal_correspondence.orm.models import ScientificMaterial, Telegram
@@ -135,10 +137,12 @@ class StatisticsWidget(QWidget):
         self,
         session,
         branch_id: Optional[str] = None,
+        settings: Optional[AppSettings] = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
         self.session = session
+        self._settings = settings
         self.service = StatisticsService(session, branch_id)
         self._setup_ui()
         self.refresh()
@@ -346,6 +350,9 @@ class StatisticsWidget(QWidget):
 
     def refresh(self) -> None:
         """Пересчитывает статистику по текущим параметрам."""
+        # Формула среднего балла могла измениться (редактор в карточке ОШС)
+        if self._settings is not None:
+            self.service.efficiency = efficiency_config_from_settings(self._settings)
         self._update_year_combo()
         period_type = self.period_combo.currentData()
         index = self._index_value()

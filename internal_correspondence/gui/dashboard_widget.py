@@ -45,7 +45,9 @@ from PyQt5.QtWidgets import (
 )
 
 from internal_correspondence.core.constants import EvaluationValue, Role
+from internal_correspondence.core.efficiency import efficiency_config_from_settings
 from internal_correspondence.core.enums import enum_value_display
+from internal_correspondence.core.settings import AppSettings
 from internal_correspondence.reports.dashboard_service import (
     DashboardData,
     DashboardFilter,
@@ -317,6 +319,7 @@ class DashboardWidget(QWidget):
         role: str,
         branch_id: Optional[str] = None,
         storage_root: Optional[Path] = None,
+        settings: Optional[AppSettings] = None,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
@@ -324,6 +327,7 @@ class DashboardWidget(QWidget):
         self.role = role
         self.branch_id = branch_id
         self.storage_root = Path(storage_root) if storage_root else None
+        self._settings = settings
         self.service = DashboardService(
             session, role, branch_id, storage_root=self.storage_root
         )
@@ -592,6 +596,9 @@ class DashboardWidget(QWidget):
     # ------------------------------------------------------------------
     def refresh(self) -> None:
         """Перечитывает данные и перерисовывает все блоки."""
+        # Формула средней оценки могла измениться (редактор в карточке ОШС)
+        if self._settings is not None:
+            self.service.efficiency = efficiency_config_from_settings(self._settings)
         try:
             filter_ = self._current_filter()
             self.data = self.service.load(filter_)
