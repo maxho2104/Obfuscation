@@ -10,10 +10,10 @@ from typing import Any, List, Optional, Set, Tuple
 from sqlalchemy import Boolean, Date, DateTime, Float, Integer, Numeric, Uuid
 from sqlalchemy import inspect as sa_inspect
 
-from internal_correspondence.core.enum_registry import (
-    pack_enum_choices,
-    pack_enum_display,
-    pack_key_for_enum_class,
+from internal_correspondence.core.enums import (
+    enum_choices,
+    enum_value_display,
+    enum_name_for_class,
 )
 from internal_correspondence.orm.base import IntEnumType
 from internal_correspondence.utils.string_resources import STRINGS
@@ -143,7 +143,7 @@ def resolve_pack_enum(model_class: type, column_name: str) -> Optional[str]:
     column = _resolve_column(model_class, column_name)
     if column is None or not isinstance(column.type, IntEnumType):
         return None
-    return pack_key_for_enum_class(column.type._enum_class.__name__)
+    return enum_name_for_class(column.type._enum_class.__name__)
 
 
 def parse_id_list(value: str) -> List[str]:
@@ -195,7 +195,7 @@ def format_filter_value(
 ) -> str:
     """Форматирует значение фильтра для отображения пользователю."""
     if value_type == "enum" and pack_enum:
-        choices = dict(pack_enum_choices(pack_enum))
+        choices = dict(enum_choices(pack_enum))
         parts = []
         for raw in value.split(","):
             raw = raw.strip()
@@ -206,7 +206,7 @@ def format_filter_value(
             except ValueError:
                 parts.append(raw)
                 continue
-            parts.append(choices.get(code) or pack_enum_display(pack_enum, code))
+            parts.append(choices.get(code) or enum_value_display(pack_enum, code))
         return ", ".join(parts)
     if value_type == "bool":
         return "Да" if value.lower() in ("true", "1", "да") else "Нет"

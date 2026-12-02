@@ -48,9 +48,9 @@ from PyQt5.QtWidgets import (
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
-from internal_correspondence.core.enum_registry import (
-    pack_enum_choices,
-    pack_key_for_enum_class,
+from internal_correspondence.core.enums import (
+    enum_choices,
+    enum_name_for_class,
 )
 from internal_correspondence.orm.base import IntEnumType
 from internal_correspondence.orm.labels import (
@@ -384,7 +384,7 @@ class EnumEditElement(EditElement):
         self.combo = QComboBox()
         if self.nullable:
             self.combo.addItem("—", None)
-        for value, text in pack_enum_choices(self.pack_enum):
+        for value, text in enum_choices(self.pack_enum):
             self.combo.addItem(text, value)
         self.combo.currentIndexChanged.connect(self.valueChanged)
         return self.combo
@@ -944,7 +944,7 @@ def create_element(
     if hasattr(prop, "columns"):
         column = prop.columns[0]
         if isinstance(column.type, IntEnumType):
-            pack_key = pack_key_for_enum_class(column.type._enum_class.__name__)
+            pack_key = enum_name_for_class(column.type._enum_class.__name__)
             if pack_key:
                 return EnumEditElement(attribute, pack_key, parent=parent, label=label)
         if column.foreign_keys:

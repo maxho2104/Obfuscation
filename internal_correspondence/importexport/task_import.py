@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
-from internal_correspondence.core.domain_pack import enum_codes, enum_labels
+from internal_correspondence.core.enums import enum_codes, enum_labels
 from internal_correspondence.importexport.reference_import import (
     _clean_value,
     _date_from_value,

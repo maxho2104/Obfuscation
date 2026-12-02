@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from sqlalchemy.orm import Session
 
-from internal_correspondence.core.domain_pack import dir_name
+from internal_correspondence.core.constants import dir_name
 from internal_correspondence.core.logging_config import get_logger
 from internal_correspondence.orm.models import FileRecord, ScientificMaterial, Telegram
 from internal_correspondence.services.base_service import BaseService

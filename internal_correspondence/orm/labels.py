@@ -4,10 +4,6 @@
 наименование сущности — атрибуты ``__entity_label__`` и
 ``__entity_label_plural__`` класса; метки полей — словарь ``info`` колонок
 и связей, либо словарь ``__field_labels__`` для вычисляемых свойств.
-
-Активный пакет предметной области (``core/domain_pack.py``) может
-переопределять любые встроенные метки — это основа white-label
-настройки приложения под другую предметную область.
 """
 
 import logging
@@ -16,7 +12,6 @@ from typing import Any, Dict
 from sqlalchemy import UniqueConstraint
 from sqlalchemy import inspect as sa_inspect
 
-from internal_correspondence.core.domain_pack import get_domain_pack
 from internal_correspondence.utils.string_resources import STRINGS
 
 logger = logging.getLogger("internal_correspondence.orm.labels")
@@ -29,9 +24,6 @@ def entity_label(model_class: type, plural: bool = False) -> str:
         model_class: Класс ORM-модели.
         plural: Вернуть наименование множественного числа.
     """
-    pack_label = get_domain_pack().entity_label(model_class.__name__, plural=plural)
-    if pack_label:
-        return pack_label
     label = None
     if plural:
         label = getattr(model_class, "__entity_label_plural__", None)
@@ -45,9 +37,7 @@ def entity_label(model_class: type, plural: bool = False) -> str:
 def field_info(model_class: type, field_name: str) -> Dict[str, Any]:
     """Возвращает метаданные отображения поля (info) или пустой словарь.
 
-    Порядок поиска: колонка таблицы, связь ORM, словарь __field_labels__;
-    поверх результата накладываются переопределения активного пакета
-    предметной области.
+    Порядок поиска: колонка таблицы, связь ORM, словарь __field_labels__.
     """
     info: Dict[str, Any] = {}
     mapper = sa_inspect(model_class)
@@ -62,8 +52,6 @@ def field_info(model_class: type, field_name: str) -> Dict[str, Any]:
         field_labels = getattr(model_class, "__field_labels__", {})
         if field_name in field_labels:
             info = {"label": field_labels[field_name]}
-    # Переопределения пакета предметной области имеют приоритет
-    info.update(get_domain_pack().entity_field_info(model_class.__name__, field_name))
     return info
 
 
@@ -97,9 +85,8 @@ def field_short_label(model_class: type, field_name: str) -> str:
 def field_required(model_class: type, field_name: str) -> bool:
     """Проверяет обязательность заполнения поля.
 
-    Явный флаг ``required`` (в info колонки или в пакете предметной
-    области) имеет приоритет; иначе обязательность определяется
-    ограничением NOT NULL колонки.
+    Явный флаг ``required`` в info колонки имеет приоритет; иначе
+    обязательность определяется ограничением NOT NULL колонки.
     """
     mapper = sa_inspect(model_class)
     column = mapper.columns.get(field_name)
@@ -144,11 +131,6 @@ def entity_label_prepositional(model_class: type, plural: bool = False) -> str:
     При отсутствии формы в метаданных возвращает наименование в И.п.
     в нижнем регистре.
     """
-    pack_label = get_domain_pack().entity_label_prepositional(
-        model_class.__name__, plural=plural
-    )
-    if pack_label:
-        return pack_label
     attr = (
         "__entity_label_prepositional_plural__"
         if plural

@@ -52,8 +52,8 @@ from internal_correspondence.core.constants import (  # noqa: E402
     TelegramType,
 )
 from internal_correspondence.core.database import DatabaseManager  # noqa: E402
-from internal_correspondence.core.enum_registry import (  # noqa: E402
-    pack_enum_display,
+from internal_correspondence.core.enums import (  # noqa: E402
+    enum_value_display,
 )
 from internal_correspondence.orm.models import (  # noqa: E402
     AcademicTitle,
@@ -494,7 +494,7 @@ def _create_sources(
             Source(
                 id=new_uuid(),
                 index=(
-                    f"{pack_enum_display('source_type', int(source_type))}"
+                    f"{enum_value_display('source_type', int(source_type))}"
                     f"{branch_seq * 1000 + existing + offset:05d}"
                 ),
                 type=source_type,

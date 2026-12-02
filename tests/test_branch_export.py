@@ -359,7 +359,7 @@ def test_meta_summary_counts_operations(
         # Создание страны уже «экспортировано» — в архиве только правка.
         assert summary["countries"] == {"added": 0, "updated": 1, "deleted": 0}
         assert summary["departments"] == {"added": 1, "updated": 0, "deleted": 0}
-        assert "pack_id" in meta and "pack_version" in meta
+        assert "pack_id" not in meta and "pack_version" not in meta
 
 
 def test_export_branch_names_archive_and_marks_all(

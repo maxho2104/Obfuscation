@@ -1,17 +1,16 @@
-"""Проверка кодов перечислений в БД на соответствие активному пакету.
+"""Проверка значений перечислений в БД на допустимость.
 
-Внешний пакет предметной области может не содержать значения, уже
-сохранённые в базе данных (например, пакет сменили, а старые записи
-остались). Такие значения не сломают работу (отображаются как есть),
-но о них стоит предупредить оператора.
+В БД хранятся целочисленные значения перечислений (IntEnum из
+``core/constants.py``). Значение вне диапазона перечисления (например,
+записанное более новой версией приложения) не сломает работу —
+отобразится как есть, — но о нём стоит предупредить оператора.
 """
 
 from typing import List, Tuple, Type
 
 from sqlalchemy.orm import Session
 
-from internal_correspondence.core.domain_pack import DomainPackError, get_domain_pack
-from internal_correspondence.core.enum_registry import pack_enum_key
+from internal_correspondence.core.enums import ENUM_CLASSES, enum_value_key
 from internal_correspondence.core.logging_config import get_logger
 from internal_correspondence.orm.base import Base
 from internal_correspondence.orm.models import (
@@ -25,7 +24,7 @@ from internal_correspondence.orm.models import (
 
 logger = get_logger("enum_validation")
 
-# Колонки с кодами перечислений: (модель, имя колонки, имя перечисления в пакете)
+# Колонки со значениями перечислений: (модель, имя колонки, имя перечисления)
 ENUM_COLUMNS: List[Tuple[Type[Base], str, str]] = [
     (ScientificMaterial, "type", "material_type"),
     (Telegram, "type", "telegram_type"),
@@ -38,24 +37,15 @@ ENUM_COLUMNS: List[Tuple[Type[Base], str, str]] = [
 
 
 def validate_enum_codes(session: Session) -> List[str]:
-    """Возвращает предупреждения о значениях БД, отсутствующих в активном пакете.
+    """Возвращает предупреждения о значениях БД вне диапазона перечислений.
 
-    В БД хранятся целые числа; проверка выполняется по семантическим
-    ключам пакета (имена членов IntEnum в нижнем регистре).
+    В БД хранятся целые числа; известными считаются значения, для которых
+    есть член соответствующего IntEnum (семантический ключ).
     """
-    pack = get_domain_pack()
     warnings: List[str] = []
     for model, column_name, enum_name in ENUM_COLUMNS:
-        try:
-            enum_def = pack.enum(enum_name)
-        except DomainPackError:
-            warnings.append(
-                f"В пакете '{pack.id}' нет перечисления '{enum_name}' — "
-                f"значения колонки {model.__name__}.{column_name} не проверялись"
-            )
+        if enum_name not in ENUM_CLASSES:
             continue
-        # Известны все ключи, включая устаревшие (deprecated)
-        known_keys = {value.key for value in enum_def.values}
         stored_values = {
             row[0]
             for row in session.query(getattr(model, column_name)).distinct()
@@ -64,12 +54,11 @@ def validate_enum_codes(session: Session) -> List[str]:
         unknown = sorted(
             int(value)
             for value in stored_values
-            if pack_enum_key(enum_name, int(value)) not in known_keys
+            if enum_value_key(enum_name, int(value)) == str(int(value))
         )
         if unknown:
             warning = (
-                f"{model.__name__}.{column_name}: значения {unknown} "
-                f"отсутствуют в пакете '{pack.id}' v{pack.version}"
+                f"{model.__name__}.{column_name}: неизвестные значения {unknown}"
             )
             logger.warning(warning)
             warnings.append(warning)

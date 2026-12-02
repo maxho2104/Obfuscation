@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional
 from openpyxl import load_workbook
 from sqlalchemy.orm import Session
 
-from internal_correspondence.core.enum_registry import PACK_ENUMS, pack_enum_display
+from internal_correspondence.core.enums import ENUM_CLASSES, enum_value_display
 from internal_correspondence.core.logging_config import get_logger
 from internal_correspondence.orm.models import (
     AcademicTitle,
@@ -185,8 +185,8 @@ def _enum_value(enum_name: str, code: Optional[str]) -> Optional[int]:
     """Преобразует строковый код пакета в числовое значение перечисления."""
     if code is None:
         return None
-    for member in PACK_ENUMS[enum_name]:
-        if pack_enum_display(enum_name, int(member)) == code:
+    for member in ENUM_CLASSES[enum_name]:
+        if enum_value_display(enum_name, int(member)) == code:
             return int(member)
     return None
 

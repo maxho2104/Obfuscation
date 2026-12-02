@@ -13,7 +13,7 @@ from PyQt5.QtWidgets import QApplication, QLabel, QMessageBox
 
 from internal_correspondence.core.constants import MaterialType
 from internal_correspondence.core.database import DatabaseManager
-from internal_correspondence.core.domain_pack import dir_name
+from internal_correspondence.core.constants import dir_name
 from internal_correspondence.gui import attached_files_widget as attached_module
 from internal_correspondence.gui.attached_files_widget import (
     AttachedFilesWidget,

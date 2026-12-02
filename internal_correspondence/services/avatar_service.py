@@ -16,7 +16,7 @@ from typing import Optional, Tuple, Type
 
 from PIL import Image
 
-from internal_correspondence.core.domain_pack import dir_name
+from internal_correspondence.core.constants import dir_name
 from internal_correspondence.orm.models import (
     Branch,
     Department,

@@ -16,13 +16,9 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, selectinload
 
 from internal_correspondence.core.constants import Role
-from internal_correspondence.core.domain_pack import (
-    dir_name,
-    enum_codes,
-    enum_label,
-    enum_weight,
-)
-from internal_correspondence.core.enum_registry import pack_enum_display
+from internal_correspondence.core.constants import dir_name
+from internal_correspondence.core.enums import enum_codes, enum_label, enum_weight
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.orm.labels import entity_label
 from internal_correspondence.orm.models import (
     AddedTask,
@@ -455,7 +451,7 @@ class DashboardService:
     def _type_counts(self, documents: Sequence[object], enum_name: str) -> List[Tuple[str, int]]:
         counts: Dict[str, int] = {}
         for document in documents:
-            code = pack_enum_display(enum_name, int(document.type))
+            code = enum_value_display(enum_name, int(document.type))
             counts[code] = counts.get(code, 0) + 1
         return sorted(
             ((enum_label(enum_name, code), count) for code, count in counts.items()),
@@ -469,7 +465,7 @@ class DashboardService:
         for telegram in telegrams:
             if telegram.report_type is None:
                 continue
-            code = pack_enum_display("telegram_report_type", int(telegram.report_type))
+            code = enum_value_display("telegram_report_type", int(telegram.report_type))
             counts[code] = counts.get(code, 0) + 1
         return [
             (code, counts[code])
@@ -483,7 +479,7 @@ class DashboardService:
             evaluation = document.latest_evaluation
             if evaluation is None:
                 continue
-            code = pack_enum_display("evaluation_value", int(evaluation.value))
+            code = enum_value_display("evaluation_value", int(evaluation.value))
             counts[code] = counts.get(code, 0) + 1
         return [
             (code, counts[code])
@@ -497,7 +493,7 @@ class DashboardService:
             evaluation = document.latest_evaluation
             if evaluation is None:
                 continue
-            code = pack_enum_display("evaluation_value", int(evaluation.value))
+            code = enum_value_display("evaluation_value", int(evaluation.value))
             weight = enum_weight("evaluation_value", code)
             if weight is not None:
                 weights.append(weight)
@@ -529,7 +525,7 @@ class DashboardService:
                     name=str(document.name or ""),
                     branch=document.branch.short_name if document.branch else "",
                     evaluation=(
-                        pack_enum_display("evaluation_value", int(evaluation.value))
+                        enum_value_display("evaluation_value", int(evaluation.value))
                         if evaluation
                         else ""
                     ),
@@ -614,7 +610,7 @@ class DashboardService:
     def _task_type_code(self, task: ScientificTask) -> str:
         """Код типа задачи (ОЗ/ДЗ) с поддержкой IntEnum и строковых кодов."""
         try:
-            return pack_enum_display("scientific_task_type", int(task.type))
+            return enum_value_display("scientific_task_type", int(task.type))
         except (TypeError, ValueError):
             return enum_label("scientific_task_type", str(task.type))
 

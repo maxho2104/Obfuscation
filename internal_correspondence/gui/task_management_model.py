@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set
 
 from sqlalchemy import func, select
 
-from internal_correspondence.core.enum_registry import pack_enum_display
+from internal_correspondence.core.enums import enum_value_display
 from internal_correspondence.gui.table_model import ColumnDef, SqlAlchemyTableModel
 from internal_correspondence.orm.models import (
     AddedTask,
@@ -49,7 +49,7 @@ def _format_type(value: Any) -> str:
     if value is None:
         return ""
     try:
-        return pack_enum_display("scientific_task_type", int(value)) or str(value)
+        return enum_value_display("scientific_task_type", int(value)) or str(value)
     except (TypeError, ValueError):
         return str(value)
 

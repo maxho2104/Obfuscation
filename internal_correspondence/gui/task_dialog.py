@@ -20,7 +20,7 @@ from PyQt5.QtWidgets import (
 )
 
 from internal_correspondence.core.constants import ScientificTaskType
-from internal_correspondence.core.domain_pack import enum_code_of, enum_label
+from internal_correspondence.core.enums import enum_code_of, enum_label
 from internal_correspondence.orm.labels import field_form_label
 from internal_correspondence.orm.models import ScientificTask
 from internal_correspondence.utils.string_resources import STRINGS

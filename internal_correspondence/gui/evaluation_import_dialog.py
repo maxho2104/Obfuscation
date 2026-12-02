@@ -44,7 +44,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from internal_correspondence.core.domain_pack import enum_label
+from internal_correspondence.core.enums import enum_label
 from internal_correspondence.gui.theme import current_theme
 from internal_correspondence.text_import import Importer, ImporterConfig
 from internal_correspondence.text_import.errors import ImporterError

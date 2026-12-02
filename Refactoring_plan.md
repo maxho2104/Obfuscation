@@ -38,9 +38,7 @@
 2. **Не трогать** `import_problem_*` и `import_reason_*` — они живы через
    `getattr(STRINGS, f"import_problem_{code}")` (`evaluation_import_dialog.py:386-392`).
    Проверка после удаления: `grep -rn "getattr(STRINGS" internal_correspondence`.
-3. Запустить `scripts_dev/update_pack_strings.py` — перегенерирует секцию `strings`
-   в `core/domain_pack.default.json`.
-4. Проверить: тесты пакета (секция strings синхронна с `AppStrings`), импорт GUI.
+3. Проверить: тесты пакета, импорт GUI.
 
 ## Этап 4. Удаление мёртвых классов и функций (1 день)
 

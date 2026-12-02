@@ -918,7 +918,7 @@ def test_files_changed_signal_updates_document_row_highlight(window_env, qt_app:
     from datetime import date
 
     from internal_correspondence.core.constants import MaterialType, Role
-    from internal_correspondence.core.domain_pack import dir_name
+    from internal_correspondence.core.constants import dir_name
     from internal_correspondence.gui.theme import current_theme
     from internal_correspondence.importexport.export_service import ExportService
     from internal_correspondence.orm.models import (
