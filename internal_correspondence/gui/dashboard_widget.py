@@ -47,6 +47,7 @@ from PyQt5.QtWidgets import (
 from internal_correspondence.core.constants import EvaluationValue, Role
 from internal_correspondence.core.efficiency import efficiency_config_from_settings
 from internal_correspondence.core.enums import enum_value_display
+from internal_correspondence.core.logging_config import get_logger
 from internal_correspondence.core.settings import AppSettings
 from internal_correspondence.reports.dashboard_service import (
     DashboardData,
@@ -62,6 +63,8 @@ from internal_correspondence.reports.statistics_service import (
     PERIOD_YEAR,
 )
 from internal_correspondence.utils.string_resources import STRINGS
+
+logger = get_logger("dashboard_widget")
 
 _MONTH_NAMES = (
     "Январь",
@@ -604,6 +607,7 @@ class DashboardWidget(QWidget):
             self.data = self.service.load(filter_)
             self.status_label.setText("")
         except Exception as error:  # pragma: no cover - защита интерфейса
+            logger.exception("Ошибка загрузки данных дашборда")
             self.status_label.setText(str(error))
             return
         self._render_kpi()
@@ -673,6 +677,7 @@ class DashboardWidget(QWidget):
         try:
             self.save_docx(Path(path))
         except Exception as error:  # pragma: no cover - защита интерфейса
+            logger.exception("Ошибка сохранения дашборда в DOCX: %s", path)
             QMessageBox.critical(
                 self,
                 STRINGS.dashboard_save_title,

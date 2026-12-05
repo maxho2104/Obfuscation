@@ -45,6 +45,7 @@ from PyQt5.QtWidgets import (
 )
 
 from internal_correspondence.core.enums import enum_label
+from internal_correspondence.core.logging_config import get_logger
 from internal_correspondence.gui.theme import current_theme
 from internal_correspondence.text_import import Importer, ImporterConfig
 from internal_correspondence.text_import.errors import ImporterError
@@ -52,6 +53,8 @@ from internal_correspondence.text_import.models import LayoutScheme
 from internal_correspondence.text_import.parsing import parse_rows, split_fields
 from internal_correspondence.text_import.scheme import load_schemes
 from internal_correspondence.utils.string_resources import STRINGS
+
+logger = get_logger("evaluation_import_dialog")
 
 
 class EvaluationImportDialog(QDialog):
@@ -673,6 +676,14 @@ class EvaluationImportDialog(QDialog):
     def _show_error(self, exc: Exception) -> None:
         code = getattr(exc, "code", "")
         detail = str(exc)
+        if isinstance(exc, ImporterError):
+            logger.warning("Операция импорта оценок отклонена: %s", detail)
+        else:
+            logger.error(
+                "Непредвиденная ошибка в мастере импорта оценок: %s",
+                detail,
+                exc_info=(type(exc), exc, exc.__traceback__),
+            )
         text = STRINGS.import_error_generic.format(error=detail)
         if code:
             text = f"{code}: {detail}"
@@ -1160,6 +1171,7 @@ class SchemeEditorDialog(QDialog):
         try:
             self.saved_path = save_scheme(scheme, self.directory)
         except Exception as exc:  # noqa: BLE001
+            logger.exception("Ошибка сохранения схемы импорта в каталог %s", self.directory)
             QMessageBox.critical(self, STRINGS.import_error_title, str(exc))
             return
         self.saved_scheme = scheme
@@ -1206,6 +1218,7 @@ class RulesViewerDialog(QDialog):
         try:
             rules = load_rules(self.rules_path)
         except Exception as exc:  # noqa: BLE001
+            logger.exception("Ошибка загрузки правил сопоставления: %s", self.rules_path)
             QMessageBox.critical(self, STRINGS.import_error_title, str(exc))
             return
         for rule in rules.rules:

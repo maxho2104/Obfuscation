@@ -1,18 +1,21 @@
 """Тесты скрипта наполнения базы данными головного офиса (``tests.seed_head_office``)."""
 
 from argparse import Namespace
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 from faker import Faker
 
+from internal_correspondence.core.constants import MaterialType, TelegramType
 from internal_correspondence.core.database import DatabaseManager
 from internal_correspondence.orm.models import (
+    Branch,
     Evaluation,
     EvaluationList,
     ScientificMaterial,
     Telegram,
+    TerritorialUnit,
 )
 from internal_correspondence.services.change_tracking import register_change_tracking
 from tests.seed_data import seed_head_office_3, seed_branch_2, seed_reference_1
@@ -117,6 +120,68 @@ def test_all_materials_evaluated_within_group_rules(
             )
             latest = max(incoming_dates)
             assert latest <= evaluation.date <= latest + timedelta(days=3)
+
+
+def test_evaluation_group_does_not_mix_branches(tmp_path: Path) -> None:
+    register_change_tracking()
+    db = DatabaseManager(f"sqlite:///{(tmp_path / 'branches.db').as_posix()}")
+    db.create_tables()
+    try:
+        with db.get_session() as session:
+            session.add(TerritorialUnit(id="REG", name="Регион"))
+            branches = [
+                Branch(id="F1", name="Филиал 1", short_name="Ф1", territorial_unit_id="REG"),
+                Branch(id="F2", name="Филиал 2", short_name="Ф2", territorial_unit_id="REG"),
+            ]
+            session.add_all(branches)
+            documents_by_branch = {}
+            document_date = date(2026, 10, 1)
+            for branch in branches:
+                material = ScientificMaterial(
+                    type=MaterialType.MESSAGE,
+                    outgoing_number=f"М-{branch.id}",
+                    outgoing_date=document_date,
+                    incoming_date=document_date,
+                    name=f"Материал {branch.id}",
+                    branch_id=branch.id,
+                )
+                telegram = Telegram(
+                    type=TelegramType.THEMATIC,
+                    outgoing_number=f"Т-{branch.id}",
+                    outgoing_date=document_date,
+                    incoming_date=document_date,
+                    name=f"Телеграмма {branch.id}",
+                    branch_id=branch.id,
+                )
+                session.add_all([material, telegram])
+                documents_by_branch[branch.id] = [material, telegram]
+            session.flush()
+
+            candidates = [
+                documents_by_branch["F1"][0],
+                documents_by_branch["F2"][0],
+                documents_by_branch["F1"][1],
+                documents_by_branch["F2"][1],
+            ]
+            evaluations = seed_head_office_3._create_evaluations(
+                session,
+                Faker("ru_RU"),
+                candidates,
+                (4, 4),
+            )
+
+            assert len(evaluations) == 2
+            evaluated_documents = []
+            for evaluation in evaluations:
+                documents = list(evaluation.materials) + list(evaluation.telegrams)
+                assert len(documents) == 2
+                assert len({document.branch_id for document in documents}) == 1
+                evaluated_documents.extend(documents)
+            assert {document.id for document in evaluated_documents} == {
+                document.id for document in candidates
+            }
+    finally:
+        db.close()
 
 
 def test_evaluation_lists_group_evaluations(

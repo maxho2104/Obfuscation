@@ -9,8 +9,8 @@
 - с вероятностью 1/30 у материала меняется потребитель, с вероятностью
   1/5 — комментарий (материал/телеграмма);
 - каждый материал получает оценку, телеграммы — с вероятностью 1/100.
-  Одна оценка объединяет от 1 до 10 документов, разброс дат которых
-  не превышает двух недель; дата оценки — от максимальной даты входящих
+  Одна оценка объединяет от 1 до 10 документов одного филиала, разброс дат
+  которых не превышает двух недель; дата оценки — от максимальной даты входящих
   документов группы до неё же плюс 3 дня;
 - оценки объединяются в списки оценок (``ОЦ-NNNNN``, годовой счётчик):
   в списке от 1 до 10 оценок, дата списка — максимальная дата оценок;
@@ -28,7 +28,7 @@
 import argparse
 import random
 import sys
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
@@ -228,17 +228,20 @@ def _create_evaluations(
     candidates: Sequence,
     group_range: Tuple[int, int],
 ) -> List[Evaluation]:
-    """Объединяет документы в оценки: 1-10 документов, разброс дат ≤ 14 дней."""
+    """Объединяет в оценки документы одного филиала с разбросом дат ≤ 14 дней."""
     evaluations: List[Evaluation] = []
     pending = list(candidates)
     while pending:
         anchor_date = pending[0].incoming_date
+        anchor_branch_id = pending[0].branch_id
         group: List = []
         limit_date = anchor_date + timedelta(days=EVALUATION_GROUP_SPREAD_DAYS)
         group_size = random.randint(*group_range)
         for document in list(pending):
             if len(group) >= group_size:
                 break
+            if document.branch_id != anchor_branch_id:
+                continue
             if document.incoming_date > limit_date:
                 break
             group.append(document)

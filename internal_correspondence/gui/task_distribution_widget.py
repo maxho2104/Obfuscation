@@ -919,9 +919,19 @@ class TaskDistributionWidget(QWidget):
             self.session.commit()
         except Exception as error:  # pylint: disable=broad-except
             self.session.rollback()
+            logger.exception("Ошибка импорта научных задач из файла %s", path)
             QMessageBox.warning(self, STRINGS.title_error, str(error))
             return
 
+        logger.info(
+            "Импорт научных задач из файла завершён: файл=%s, создано=%d, обновлено=%d, "
+            "пропущено=%d, ошибок=%d",
+            path,
+            result.created,
+            result.updated,
+            result.skipped,
+            len(result.errors),
+        )
         tasks = [
             self.session.get(ScientificTask, task_id)
             for task_id in result.task_ids
@@ -939,6 +949,7 @@ class TaskDistributionWidget(QWidget):
                 self.session.commit()
         except (TaskDistributionError, Exception) as error:  # noqa: B014
             self.session.rollback()
+            logger.exception("Ошибка назначения импортированных задач: файл=%s", path)
             QMessageBox.warning(
                 self,
                 STRINGS.title_error,

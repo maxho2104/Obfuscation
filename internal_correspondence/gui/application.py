@@ -1,6 +1,7 @@
 """Главный модуль GUI-приложения."""
 
 import os
+import platform
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -31,7 +32,11 @@ from internal_correspondence.core.constants import (
 )
 from internal_correspondence.core.database import DatabaseManager
 from internal_correspondence.core.enums import enum_value_display
-from internal_correspondence.core.logging_config import configure_logging, get_logger
+from internal_correspondence.core.logging_config import (
+    configure_logging,
+    get_logger,
+    install_exception_logging,
+)
 from internal_correspondence.core.settings import AppSettings, SettingsManager
 from internal_correspondence.gui.attached_files_widget import (
     AttachedFilesWidget,
@@ -958,6 +963,7 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
 
     def closeEvent(self, event) -> None:
         """Сохраняет геометрию окна, колонки и сортировку таблиц, док файлов."""
+        logger.info("Закрытие главного окна")
         self._save_ui_state()
         super().closeEvent(event)
 
@@ -1267,7 +1273,6 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
         thread.quit()
         thread.wait()
         progress.close()
-        logger.exception("Ошибка экспорта")
         QMessageBox.critical(
             self, STRINGS.title_error, STRINGS.msg_export_error.format(error=error)
         )
@@ -1413,7 +1418,6 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
         thread.quit()
         thread.wait()
         progress.close()
-        logger.exception("Ошибка импорта")
         QMessageBox.critical(
             self, STRINGS.title_error, STRINGS.msg_import_error.format(error=error)
         )
@@ -1664,12 +1668,21 @@ def _authorize_or_reset_settings(app_dir: Path) -> bool:
 
 def run_application(argv: List[str]) -> int:
     """Инициализирует и запускает приложение."""
+    app_dir = Path(os.path.dirname(os.path.abspath(__file__))).parent.parent
+    configure_logging(app_dir)
+    install_exception_logging()
+    logger.info(
+        "Запуск приложения: Python %s, ОС %s, каталог %s",
+        platform.python_version(),
+        platform.platform(),
+        app_dir,
+    )
+    logger.info("Файл журнала: %s", app_dir / LOGS_DIR / "app.log")
+
     QApplication.setAttribute(Qt.AA_DontUseNativeDialogs, False)
     app = QApplication(argv)
     app.setStyle("Fusion")
 
-    app_dir = Path(os.path.dirname(os.path.abspath(__file__))).parent.parent
-    configure_logging(app_dir)
     _ensure_app_dirs(app_dir)
 
     install_translations(app)
@@ -1681,10 +1694,17 @@ def run_application(argv: List[str]) -> int:
     install_dialog_title_bars(app, _window_control_labels)
 
     settings, initial_import = _load_or_create_settings(app_dir)
+    logger.info(
+        "Настройки загружены: роль=%s, филиал=%s, хранилище=%s",
+        settings.role,
+        settings.branch_id or "-",
+        settings.storage_path_obj(),
+    )
     _ensure_storage_dirs(settings.storage_path_obj())
     apply_theme(app, settings.theme)
 
     if not _authorize_or_reset_settings(app_dir):
+        logger.info("Запуск отменён на этапе авторизации")
         return 0
 
     register_change_tracking()
@@ -1695,6 +1715,7 @@ def run_application(argv: List[str]) -> int:
     except Exception as exc:  # pylint: disable=broad-except
         logger.exception("Ошибка инициализации БД")
         QMessageBox.critical(None, STRINGS.title_error, STRINGS.msg_db_error.format(error=exc))
+        db_manager.close()
         return 1
 
     # Первоначальная загрузка филиала из архива головного офиса (выбрана
@@ -1746,5 +1767,9 @@ def run_application(argv: List[str]) -> int:
 
     window = MainWindow(settings, db_manager, app_dir=app_dir)
     window.show()
+    logger.info("Главное окно отображено")
 
-    return app.exec_()
+    exit_code = app.exec_()
+    logger.info("Главный цикл приложения завершён с кодом %s", exit_code)
+    db_manager.close()
+    return exit_code
