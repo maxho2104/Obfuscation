@@ -104,6 +104,7 @@ class ExportService:
         if not changes:
             raise ExportError("Нет изменений для экспорта")
 
+        logger.info("Начат экспорт: изменений=%d", len(changes))
         export_data = self._build_export_data(changes)
         if not export_data:
             raise ExportError("Нет данных для экспорта")
@@ -115,7 +116,12 @@ class ExportService:
         self._pack_archive(output_path, export_data, file_records, changes)
         self._mark_exported(changes)
         purge_expired_changes(self.session, self.retention_days)
-        logger.info("Экспорт завершён: %s", output_path)
+        logger.info(
+            "Экспорт завершён: %s (изменений=%d, файлов=%d)",
+            output_path,
+            len(changes),
+            len(file_records),
+        )
         return output_path
 
     def export_branch(self, output_path: Optional[Path] = None) -> Path:
@@ -253,6 +259,12 @@ class ExportService:
 
     def _write_archives(self, plans) -> None:
         """Пишет архивы пакета; при ошибке удаляет частичные файлы."""
+        logger.info(
+            "Начата запись экспорта: архивов=%d, изменений=%d, файлов=%d",
+            len(plans),
+            sum(len(plan[3]) for plan in plans),
+            sum(len(plan[2]) for plan in plans),
+        )
         written: List[Path] = []
         try:
             for output_path, export_data, file_records, changes in plans:
@@ -271,8 +283,13 @@ class ExportService:
         self._consume_missing_requests()
         purge_expired_changes(self.session, self.retention_days)
         self.session.flush()
-        for output_path in written:
-            logger.info("Экспорт завершён: %s", output_path)
+        for output_path, _export_data, file_records, changes in plans:
+            logger.info(
+                "Экспорт завершён: %s (изменений=%d, файлов=%d)",
+                output_path,
+                len(changes),
+                len(file_records),
+            )
 
     def _build_export_data(self, changes: List[Change]) -> Dict[str, Dict[str, Dict[str, Any]]]:
         """Формирует словарь экспорта: сущность -> первичный ключ -> изменённые поля."""

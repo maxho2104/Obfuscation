@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
@@ -10,6 +9,7 @@ from typing import Any, Dict, List, Optional, Set
 from sqlalchemy.orm import Session
 
 from internal_correspondence.core.enums import enum_codes
+from internal_correspondence.core.logging_config import get_logger
 from internal_correspondence.services.evaluation_import_writer import (
     EvaluationImportWriter,
     EvaluationWriteError,
@@ -46,7 +46,7 @@ from internal_correspondence.text_import.scheme import (
 )
 from internal_correspondence.text_import.storage import copy_to_storage
 
-logger = logging.getLogger("internal_correspondence.text_import")
+logger = get_logger("text_import")
 
 
 def _evaluation_code(evaluation: Any) -> Optional[str]:
@@ -103,6 +103,14 @@ class Importer:
         self._rejected.clear()
         self.schemes = load_schemes(self.config.schemes_dir)
         self.auto_detect_scheme()
+        logger.info(
+            "Файл оценок загружен: %s (размер=%d байт, строк=%d, кодировка=%s, схем=%d)",
+            self.info.path,
+            self.info.size,
+            len(self.info.lines),
+            self.info.encoding,
+            len(self.schemes),
+        )
         return self.info
 
     def auto_detect_scheme(self) -> List[SchemeMatch]:
@@ -248,6 +256,13 @@ class Importer:
         self._require(self.info, "file_not_loaded")
         self._require(self.scheme, "scheme_not_selected")
         self._require(self.meta, "document_not_set")
+        logger.info(
+            "Начат импорт оценок: файл=%s, схема=%s, документ=%s, dry_run=%s",
+            self.info.path,
+            self.scheme.name,
+            self.meta.doc_no,
+            dry_run,
+        )
         if self.report is None:
             self.validate()
         preview = self.preview_matches()
@@ -269,6 +284,12 @@ class Importer:
         counts = self._counts(preview, actions)
         warnings = list(self._writer.warnings) if self._writer else []
         if dry_run:
+            logger.info(
+                "Пробный импорт оценок завершён: совпало=%d, не совпало=%d, пропущено=%d",
+                counts.matched,
+                counts.unmatched,
+                counts.skipped,
+            )
             return ImportResult(
                 log_id=0,
                 year=self.meta.doc_date.year,
@@ -310,7 +331,7 @@ class Importer:
                     finished_at=datetime.now(),
                     status="committed",
                 )
-        except Exception as exc:
+        except Exception:
             self.session.rollback()
             repository.update_log(
                 self.session,
@@ -324,7 +345,11 @@ class Importer:
                 finished_at=datetime.now(),
                 status="rolled_back",
             )
-            logger.exception("import failed", exc_info=exc)
+            logger.exception(
+                "Ошибка записи импорта оценок: файл=%s, log_id=%s",
+                self.info.path,
+                log_id,
+            )
             raise
         try:
             copied = copy_to_storage(
@@ -337,7 +362,24 @@ class Importer:
             repository.update_log(self.session, log_id, stored_path=str(stored_path))
         except Exception as exc:  # файл уже в БД — не откатываем импорт
             warnings.append(f"file copy failed: {exc}")
-            logger.warning("import file copy failed: %s", exc)
+            logger.warning(
+                "Не удалось скопировать импортированный файл в хранилище: "
+                "файл=%s, log_id=%s, ошибка=%s",
+                self.info.path,
+                log_id,
+                exc,
+                exc_info=True,
+            )
+        logger.info(
+            "Импорт оценок завершён: log_id=%d, совпало=%d, не совпало=%d, "
+            "пропущено=%d, отклонено=%d, копия=%s",
+            log_id,
+            counts.matched,
+            counts.unmatched,
+            counts.skipped,
+            counts.rejected,
+            stored_path or "-",
+        )
         return ImportResult(
             log_id=log_id,
             year=self.meta.doc_date.year,

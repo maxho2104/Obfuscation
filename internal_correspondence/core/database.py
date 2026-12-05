@@ -31,6 +31,10 @@ class DatabaseManager:
             future=True,
         )
         self._configure_sqlite()
+        logger.info(
+            "Подключение к БД инициализировано: %s",
+            self.engine.url.render_as_string(hide_password=True),
+        )
 
     def _configure_sqlite(self) -> None:
         """Дополнительная настройка для SQLite: включение внешних ключей."""
@@ -54,3 +58,7 @@ class DatabaseManager:
     def close(self) -> None:
         """Закрывает пул соединений."""
         self.engine.dispose()
+        logger.info(
+            "Пул соединений БД закрыт: %s",
+            self.engine.url.render_as_string(hide_password=True),
+        )

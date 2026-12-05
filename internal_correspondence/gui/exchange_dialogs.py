@@ -32,10 +32,13 @@ from PyQt5.QtWidgets import (
 
 from internal_correspondence.core.constants import Role
 from internal_correspondence.core.database import DatabaseManager
+from internal_correspondence.core.logging_config import get_logger
 from internal_correspondence.importexport.export_service import ExportService
 from internal_correspondence.importexport.import_service import ImportService
 from internal_correspondence.orm.models import Branch
 from internal_correspondence.utils.string_resources import STRINGS
+
+logger = get_logger("exchange_dialogs")
 
 # Цвета маркировки применимости записей импорта
 COLOR_OK = QColor("#2e7d32")
@@ -146,6 +149,12 @@ class ExportWorker(QObject):
     @pyqtSlot()
     def run(self) -> None:
         """Выполняет экспорт и публикует результат сигналами."""
+        logger.info(
+            "Запуск фонового экспорта: роль=%s, филиал=%s, получатели=%s",
+            self._role,
+            self._branch_id or "-",
+            ",".join(self._branch_ids) or "-",
+        )
         session = self._db_manager.get_session()
         try:
             service = ExportService(
@@ -163,8 +172,14 @@ class ExportWorker(QObject):
             else:
                 outputs = [service.export_branch()]
             session.commit()
+            logger.info("Фоновый экспорт успешно завершён: архивов=%d", len(outputs))
             self.succeeded.emit([str(path) for path in outputs])
         except Exception as exc:  # pylint: disable=broad-except
+            logger.exception(
+                "Ошибка фонового экспорта: роль=%s, филиал=%s",
+                self._role,
+                self._branch_id or "-",
+            )
             session.rollback()
             self.failed.emit(str(exc))
         finally:
@@ -205,6 +220,7 @@ class ImportWorker(QObject):
     @pyqtSlot()
     def run(self) -> None:
         """Выполняет импорт и публикует результат сигналами."""
+        logger.info("Запуск фонового импорта: архив=%s", self._archive_path)
         session = self._db_manager.get_session()
         try:
             service = ImportService(
@@ -223,8 +239,15 @@ class ImportWorker(QObject):
             result = service.import_archive(self._archive_path, exclude=self._exclude)
             recorded = service.record_missing_requests(self._rejected_entries)
             session.commit()
+            logger.info(
+                "Фоновый импорт успешно завершён: импортировано=%d, удалено=%d, пропущено=%d",
+                result["imported"],
+                result["deleted"],
+                result["skipped"],
+            )
             self.succeeded.emit({"result": result, "recorded": recorded})
         except Exception as exc:  # pylint: disable=broad-except
+            logger.exception("Ошибка фонового импорта: архив=%s", self._archive_path)
             session.rollback()
             self.failed.emit(str(exc))
         finally:

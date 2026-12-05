@@ -113,6 +113,13 @@ class ImportService:
         Returns:
             Словарь со статистикой импорта и списком конфликтов.
         """
+        logger.info(
+            "Начат импорт архива %s: роль=%s, филиал=%s, исключено записей=%d",
+            archive_path,
+            self.role,
+            self.branch_id or "-",
+            len(exclude or ()),
+        )
         self.conflicts.clear()
         self._exclude = set(exclude or ())
         extract_dir = self._prepare_extract_dir()
@@ -136,6 +143,15 @@ class ImportService:
             imported_files = self._extract_files(extract_dir)
             self.session.commit()
             write_import_manifest(self.storage_root, imported_files)
+            logger.info(
+                "Импорт архива завершён: импортировано=%d, удалено=%d, пропущено=%d, "
+                "файлов=%d, конфликтов=%d",
+                stats["imported"],
+                stats["deleted"],
+                stats["skipped"],
+                len(imported_files),
+                len(self.conflicts),
+            )
 
             return {
                 "imported": stats["imported"],
@@ -186,6 +202,7 @@ class ImportService:
             записи, при создании пропущено обязательное поле, неизвестная
             сущность, не найдены зависимости).
         """
+        logger.info("Начат анализ импортного архива: %s", archive_path)
         extract_dir = self._prepare_extract_dir()
         try:
             with zipfile.ZipFile(archive_path, "r") as zf:
@@ -225,6 +242,12 @@ class ImportService:
                     entries.append(
                         self._analyze_entry(entity_name, pk_key, fields, payload)
                     )
+            logger.info(
+                "Анализ архива завершён: записей=%d, ошибок=%d, предупреждений=%d",
+                len(entries),
+                sum(entry["status"] == "error" for entry in entries),
+                sum(entry["status"] == "warning" for entry in entries),
+            )
             return {"entries": entries, "warnings": warnings}
         finally:
             self._cleanup_extract_dir(extract_dir)

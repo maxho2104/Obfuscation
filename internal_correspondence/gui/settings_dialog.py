@@ -25,10 +25,13 @@ from internal_correspondence.core.constants import (
     Role,
 )
 from internal_correspondence.core.database import DatabaseManager
+from internal_correspondence.core.logging_config import get_logger
 from internal_correspondence.core.settings import AppSettings
 from internal_correspondence.gui.first_run_wizard import load_branches
 from internal_correspondence.orm.models import Branch
 from internal_correspondence.utils.string_resources import STRINGS
+
+logger = get_logger("settings_dialog")
 
 
 class SettingsDialog(QDialog):
@@ -180,6 +183,7 @@ class SettingsDialog(QDialog):
                 rows = session.query(Branch.id, Branch.name).order_by(Branch.name).all()
                 branches = [(row[0], row[1]) for row in rows]
             except Exception:  # pylint: disable=broad-except
+                logger.exception("Не удалось загрузить список филиалов для настроек")
                 branches = []
             finally:
                 session.close()
