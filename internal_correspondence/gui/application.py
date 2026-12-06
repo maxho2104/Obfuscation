@@ -42,9 +42,6 @@ from internal_correspondence.gui.attached_files_widget import (
     AttachedFilesWidget,
     reveal_file_in_system_manager,
 )
-from internal_correspondence.gui.authorization_dialog import (
-    run_authorization_dialog,
-)
 from internal_correspondence.gui.combo_box_behavior import (
     install_combo_box_popup_behavior,
 )
@@ -85,6 +82,7 @@ from internal_correspondence.gui.reference_dialogs import (
 from internal_correspondence.gui.reference_editor import ReferenceEditorDialog
 from internal_correspondence.gui.report_dialog import ReportDialog
 from internal_correspondence.gui.settings_dialog import SettingsDialog
+from internal_correspondence.gui.startup_animation import run_startup_animation
 from internal_correspondence.gui.statistics_widget import StatisticsWidget
 from internal_correspondence.gui.dashboard_widget import DashboardWidget
 from internal_correspondence.gui.task_distribution_widget import TaskDistributionWidget
@@ -534,6 +532,9 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
         self.db_manager = db_manager
         self._settings_manager = settings_manager or SettingsManager()
         self.app_dir = Path(app_dir) if app_dir is not None else Path(__file__).resolve().parent.parent.parent
+        self._dashboard_hidden_preference = _parse_bool(
+            self.settings.dashboard_hidden, False
+        )
         self.setWindowTitle(STRINGS.app_title)
         self.setMinimumSize(1024, 768)
         self._setup_ui()
@@ -586,6 +587,7 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
             self.settings.branch_id,
             self.settings.storage_path_obj(),
             settings=self.settings,
+            initially_visible=not self._dashboard_hidden_preference,
         )
 
         self.tabs.addTab(self.dashboard_tab, STRINGS.tab_dashboard)
@@ -593,6 +595,8 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
         self.tabs.addTab(self.telegram_tab, entity_label(Telegram, plural=True))
         self.tabs.addTab(self.tasks_tab, STRINGS.tab_tasks)
         self.tabs.addTab(self.statistics_tab, STRINGS.tab_statistics)
+        if self._dashboard_hidden_preference:
+            self.tabs.setTabVisible(self.tabs.indexOf(self.dashboard_tab), False)
         layout.addWidget(self.tabs)
         self.setCentralWidget(container)
 
@@ -867,6 +871,17 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
             view_menu.addAction(action)
             self.imported_files_dock_action = action
 
+        self.dashboard_visibility_action = QAction(STRINGS.dashboard_hide, self)
+        self.dashboard_visibility_action.setObjectName("dashboardVisibilityAction")
+        self.dashboard_visibility_action.setCheckable(True)
+        self.dashboard_visibility_action.setChecked(
+            self._dashboard_hidden_preference
+        )
+        self.dashboard_visibility_action.toggled.connect(
+            self._dashboard_visibility_toggled
+        )
+        view_menu.addAction(self.dashboard_visibility_action)
+
         # Меню "Справка" — поддержка и сведения о приложении
         help_menu = menubar.addMenu(STRINGS.menu_help)
         self.help_menu = help_menu
@@ -920,6 +935,21 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
         """Включает или отключает док прикреплённых файлов из меню."""
         self._files_dock_preference = checked
         self._update_docks_visibility()
+
+    def _dashboard_visibility_toggled(self, hidden: bool) -> None:
+        """Скрывает вкладку дашборда при установленной галочке."""
+        self._dashboard_hidden_preference = hidden
+        self.settings.dashboard_hidden = "true" if hidden else "false"
+        dashboard_index = self.tabs.indexOf(self.dashboard_tab)
+        if hidden:
+            if self.tabs.currentWidget() is self.dashboard_tab:
+                self.tabs.setCurrentWidget(self.materials_tab)
+            self.dashboard_tab.set_dashboard_visible(False)
+            self.tabs.setTabVisible(dashboard_index, False)
+        else:
+            self.tabs.setTabVisible(dashboard_index, True)
+            self.dashboard_tab.set_dashboard_visible(True)
+            self.tabs.setCurrentWidget(self.dashboard_tab)
 
     def _imported_files_action_toggled(self, checked: bool) -> None:
         """Включает или отключает док файлов последнего импорта из меню."""
@@ -1074,6 +1104,9 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
                 QByteArray.fromBase64(self.settings.window_geometry.encode("ascii"))
             )
         self._restore_files_dock_state()
+        self.dashboard_visibility_action.setChecked(
+            self._dashboard_hidden_preference
+        )
         if self.settings.material_columns_layout:
             self.materials_tab.set_columns_layout(
                 self.settings.material_columns_layout
@@ -1687,19 +1720,6 @@ def _load_or_create_settings(
     return settings, initial_import
 
 
-def _authorize_or_reset_settings(app_dir: Path) -> bool:
-    """Проверяет заглушку входа и сбрасывает первый запуск при отмене."""
-    if run_authorization_dialog():
-        return True
-
-    settings_manager = SettingsManager(app_dir)
-    try:
-        settings_manager.delete()
-    except OSError:
-        logger.exception("Не удалось удалить настройки после отмены авторизации")
-    return False
-
-
 def run_application(argv: List[str]) -> int:
     """Инициализирует и запускает приложение."""
     app_dir = Path(os.path.dirname(os.path.abspath(__file__))).parent.parent
@@ -1737,9 +1757,7 @@ def run_application(argv: List[str]) -> int:
     _ensure_storage_dirs(settings.storage_path_obj())
     apply_theme(app, settings.theme)
 
-    if not _authorize_or_reset_settings(app_dir):
-        logger.info("Запуск отменён на этапе авторизации")
-        return 0
+    run_startup_animation()
 
     register_change_tracking()
 

@@ -1226,6 +1226,77 @@ def test_imported_files_dock_menu_action_toggles_visibility(
     window.close()
 
 
+def test_dashboard_menu_action_hides_and_restores_navigation_tab(
+    window_env, qt_app: QApplication
+) -> None:
+    """Пункт «Вид» скрывает вкладку дашборда и возвращает её."""
+    settings, db, manager = window_env
+    settings.role = Role.HEAD_OFFICE.value
+    window = MainWindow(settings, db, manager)
+    window.show()
+    qt_app.processEvents()
+
+    action = window.dashboard_visibility_action
+    assert action.text() == STRINGS.dashboard_hide
+    assert action.isCheckable()
+    assert not action.isChecked()
+    menu_action = next(
+        action for action in window.menuBar().actions()
+        if action.text() == STRINGS.menu_view
+    )
+    view_actions = menu_action.menu().actions()
+    assert view_actions.index(action) == view_actions.index(
+        window.imported_files_dock_action
+    ) + 1
+
+    action.trigger()
+    qt_app.processEvents()
+    assert not window.tabs.isTabVisible(window.tabs.indexOf(window.dashboard_tab))
+    assert not window.dashboard_tab.dashboard_visible
+    assert action.isChecked()
+    assert window.tabs.currentWidget() is window.materials_tab
+
+    action.trigger()
+    qt_app.processEvents()
+    assert window.tabs.isTabVisible(window.tabs.indexOf(window.dashboard_tab))
+    assert window.dashboard_tab.dashboard_visible
+    assert action.text() == STRINGS.dashboard_hide
+    assert not action.isChecked()
+    assert window.tabs.currentWidget() is window.dashboard_tab
+    window.close()
+
+
+def test_dashboard_hidden_state_is_saved_and_restored(
+    window_env, qt_app: QApplication
+) -> None:
+    """Скрытое состояние дашборда сохраняется в настройках и восстанавливается."""
+    settings, db, manager = window_env
+    settings.role = Role.HEAD_OFFICE.value
+    window = MainWindow(settings, db, manager)
+    window.show()
+    qt_app.processEvents()
+
+    window.dashboard_visibility_action.trigger()
+    window._save_ui_state()
+    saved = manager.load()
+    assert saved.dashboard_hidden == "true"
+    window.close()
+
+    restored = MainWindow(saved, db, manager)
+    restored.show()
+    qt_app.processEvents()
+    dashboard_index = restored.tabs.indexOf(restored.dashboard_tab)
+    assert restored.dashboard_visibility_action.isChecked()
+    assert not restored.tabs.isTabVisible(dashboard_index)
+    assert not restored.dashboard_tab.dashboard_visible
+    assert restored.dashboard_tab.data is None
+
+    restored.dashboard_visibility_action.trigger()
+    restored._save_ui_state()
+    assert manager.load().dashboard_hidden == "false"
+    restored.close()
+
+
 def test_imported_files_dock_visible_only_on_dashboard(
     window_env, qt_app: QApplication
 ) -> None:

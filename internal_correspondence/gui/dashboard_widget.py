@@ -323,6 +323,7 @@ class DashboardWidget(QWidget):
         branch_id: Optional[str] = None,
         storage_root: Optional[Path] = None,
         settings: Optional[AppSettings] = None,
+        initially_visible: bool = True,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
@@ -336,6 +337,7 @@ class DashboardWidget(QWidget):
         )
         self.data: Optional[DashboardData] = None
         self._updating = False
+        self._dashboard_visible = initially_visible
         self._scale = 1.0
         self._scale_timer = QTimer(self)
         self._scale_timer.setSingleShot(True)
@@ -427,11 +429,16 @@ class DashboardWidget(QWidget):
 
         root.addLayout(controls)
 
+        self.dashboard_content = QWidget(self)
+        content_layout = QVBoxLayout(self.dashboard_content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(4)
+
         date_row = QHBoxLayout()
         date_row.setSpacing(8)
         date_row.addWidget(self.notifications_card, 1)
         date_row.addWidget(self.date_card)
-        root.addLayout(date_row)
+        content_layout.addLayout(date_row)
 
         self.period_combo.currentIndexChanged.connect(self._period_type_changed)
         self.year_combo.currentIndexChanged.connect(self._filters_changed)
@@ -443,7 +450,7 @@ class DashboardWidget(QWidget):
 
         self.kpi_layout = QHBoxLayout()
         self.kpi_layout.setSpacing(8)
-        root.addLayout(self.kpi_layout)
+        content_layout.addLayout(self.kpi_layout)
 
         charts = QGridLayout()
         charts.setSpacing(8)
@@ -459,7 +466,25 @@ class DashboardWidget(QWidget):
         charts.setColumnStretch(1, 1)
         charts.setRowStretch(0, 1)
         charts.setRowStretch(1, 1)
-        root.addLayout(charts, 1)
+        content_layout.addLayout(charts, 1)
+        root.addWidget(self.dashboard_content, 1)
+
+    @property
+    def dashboard_visible(self) -> bool:
+        """Сообщает, включено ли содержимое дашборда."""
+        return self._dashboard_visible
+
+    def set_dashboard_visible(self, visible: bool) -> None:
+        """Скрывает тяжёлую часть дашборда и обновляет её при показе."""
+        if self._dashboard_visible == visible:
+            return
+        self._dashboard_visible = visible
+        self.dashboard_content.setVisible(visible)
+        if not visible:
+            self._scale_timer.stop()
+            return
+        self.apply_theme()
+        self.refresh()
 
     @staticmethod
     def _chart_view() -> QChartView:
@@ -599,6 +624,8 @@ class DashboardWidget(QWidget):
     # ------------------------------------------------------------------
     def refresh(self) -> None:
         """Перечитывает данные и перерисовывает все блоки."""
+        if not self._dashboard_visible:
+            return
         # Формула средней оценки могла измениться (редактор в карточке ОШС)
         if self._settings is not None:
             self.service.efficiency = efficiency_config_from_settings(self._settings)
@@ -1270,7 +1297,7 @@ class DashboardWidget(QWidget):
     def resizeEvent(self, event) -> None:
         """Планирует пересчёт масштаба после изменения размера окна."""
         super().resizeEvent(event)
-        if hasattr(self, "_scale_timer"):
+        if self._dashboard_visible and hasattr(self, "_scale_timer"):
             self._scale_timer.start(120)
 
     def _apply_scale(self) -> None:
@@ -1296,6 +1323,8 @@ class DashboardWidget(QWidget):
     # ------------------------------------------------------------------
     def apply_theme(self) -> None:
         """Перерисовывает карточки и диаграммы после смены темы."""
+        if not self._dashboard_visible:
+            return
         if hasattr(self, "date_label"):
             self._style_date_card()
         if hasattr(self, "financial_check"):

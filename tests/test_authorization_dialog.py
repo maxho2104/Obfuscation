@@ -1,7 +1,6 @@
-"""Тесты окна-заглушки авторизации и его места в запуске приложения."""
+"""Тесты диалога авторизации, оставленного вне основной цепочки запуска."""
 
 import os
-from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -10,8 +9,6 @@ from PyQt5.QtCore import Qt
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLineEdit
 
-from internal_correspondence.core.settings import AppSettings, SettingsManager
-from internal_correspondence.gui import application as application_module
 from internal_correspondence.gui.authorization_dialog import AuthorizationDialog
 from internal_correspondence.gui.custom_title_bar import (
     WindowControlLabels,
@@ -92,22 +89,3 @@ def test_cancel_and_title_bar_close_reject_dialog(
     controller.window_controls.close_button.click()
     qt_app.processEvents()
     assert close_dialog.result() == QDialog.Rejected
-
-
-@pytest.mark.parametrize("accepted", [True, False])
-def test_authorization_controls_first_run_reset(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    accepted: bool,
-) -> None:
-    """Успешный вход сохраняет настройки, отмена возвращает первый запуск."""
-    manager = SettingsManager(tmp_path)
-    manager.save(AppSettings())
-    monkeypatch.setattr(
-        application_module,
-        "run_authorization_dialog",
-        lambda: accepted,
-    )
-
-    assert application_module._authorize_or_reset_settings(tmp_path) is accepted
-    assert manager.exists is accepted
