@@ -484,13 +484,13 @@ class AppStrings:
     imported_files_error: str = "Ошибка работы с файлом: {error}"
     action_assign_evaluation: str = "Выставить оценку"
     dialog_assign_evaluation_title: str = "Выставить оценку"
-    evaluation_mode_new_list: str = "Создать новый список оценок"
-    evaluation_mode_existing_list: str = "Привязать к существующему списку"
-    label_evaluation_list_number: str = "Номер списка"
-    label_evaluation_list_date: str = "Дата списка"
-    label_evaluation_list_filter: str = "Поиск по номеру списка"
+    evaluation_mode_new_list: str = "Создать новый Оценочный лист"
+    evaluation_mode_existing_list: str = "Привязать к существующему листу"
+    label_evaluation_list_number: str = "Номер листа"
+    label_evaluation_list_date: str = "Дата листа"
+    label_evaluation_list_filter: str = "Поиск по номеру листа"
     msg_evaluation_list_required: str = (
-        "Выберите существующий список оценок "
+        "Выберите существующий оценочный лист "
         "или переключитесь на создание нового."
     )
     label_evaluation_value: str = "Оценка:"
@@ -746,6 +746,62 @@ class AppStrings:
     dashboard_changes_attention: str = "Неэкспортированные изменения"
     dashboard_import_mismatches: str = "Несовпадения последнего импорта"
     dashboard_no_branch: str = "Без филиала"
+
+    # --- Меню «Справка»: «О приложении» ---
+    menu_help: str = "Справка"
+    menu_support: str = "Поддержка"
+    menu_about: str = "О приложении"
+    dialog_about_title: str = "О приложении"
+    about_version: str = "Версия {version}"
+    about_manufacturer: str = "Изготовитель: {manufacturer}"
+    about_manufacturer_name: str = "ООО «Быстрые решения»"
+    about_description: str = (
+        "Система автоматизации учёта и отправки/приёма внутренней "
+        "корреспонденции территориально-распределённой сети научных "
+        "организаций."
+    )
+    about_copyright: str = "© {year} {manufacturer}. Все права защищены."
+    button_close: str = "Закрыть"
+
+    # --- Меню «Справка»: обращение в службу поддержки ---
+    dialog_support_title: str = "Поддержка"
+    support_intro: str = (
+        "Опишите ошибку и при необходимости прикрепите скриншоты. "
+        "К обращению автоматически добавляются журналы приложения "
+        "за текущий и пять предшествующих дней."
+    )
+    support_contacts_group: str = "Как с нами связаться"
+    support_phone: str = "Телефон: {phone}"
+    support_email: str = "Электронная почта: {email}"
+    support_contact_phone_value: str = "88000000000"
+    support_contact_email_value: str = "название@почта.ру"
+    support_message_group: str = "Сообщение об ошибке"
+    support_message_placeholder: str = (
+        "Что делали, что ожидали и что произошло на самом деле"
+    )
+    support_attach: str = "Прикрепить скриншот"
+    support_remove_attachment: str = "Удалить вложение"
+    support_attachments_group: str = "Прикреплённые скриншоты"
+    support_attachments_empty: str = "Скриншоты не прикреплены"
+    support_attach_dialog: str = "Выберите скриншоты"
+    support_images_filter: str = (
+        "Изображения (*.png *.jpg *.jpeg *.bmp *.gif);;Все файлы (*)"
+    )
+    support_create: str = "Сформировать обращение"
+    support_no_message: str = "Введите текст сообщения об ошибке."
+    support_saved: str = "Обращение сохранено:\n{path}"
+    support_error: str = "Не удалось сформировать обращение:\n{error}"
+
+    # --- Текстовый файл внутри архива обращения ---
+    support_report_title: str = "Обращение в службу поддержки"
+    support_report_app: str = "Приложение: {app}{version}"
+    support_report_role: str = "Организация: {role}"
+    support_report_created: str = "Сформировано: {date}"
+    support_report_sender: str = "Отправитель: {sender}"
+    support_report_contacts: str = "Поддержка: тел. {phone}, эл. почта: {email}"
+    support_report_message_header: str = "Сообщение об ошибке:"
+    support_report_attachments: str = "Скриншотов приложено: {count}"
+    support_report_logs: str = "Журналы приложения: {names}"
 
 
 STRINGS = AppStrings()
