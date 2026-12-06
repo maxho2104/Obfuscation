@@ -110,6 +110,13 @@ TEMPLATES_DIR = "Шаблоны"
 EXPORT_DIR = "Экспорт"
 IMPORT_DIR = "Импорт"
 
+# Поддиректория обращений в службу поддержки (внутри экспортной)
+SUPPORT_DIR = "Поддержка"
+
+# Подкаталоги внутри архива обращения в службу поддержки
+SCREENSHOTS_DIR = "Скриншоты"
+ARCHIVE_LOGS_DIR = "Логи"
+
 # Поддиректории прикреплённых файлов
 MATERIAL_FILES_DIR = "Научные материалы"
 TELEGRAM_FILES_DIR = "Телеграммы"
@@ -123,6 +130,9 @@ DIRECTORY_NAMES = {
     "templates": TEMPLATES_DIR,
     "export": EXPORT_DIR,
     "import": IMPORT_DIR,
+    "support": SUPPORT_DIR,
+    "screenshots": SCREENSHOTS_DIR,
+    "archive_logs": ARCHIVE_LOGS_DIR,
     "material_files": MATERIAL_FILES_DIR,
     "telegram_files": TELEGRAM_FILES_DIR,
     "avatars": AVATARS_DIR,

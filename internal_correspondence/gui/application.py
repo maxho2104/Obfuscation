@@ -68,6 +68,7 @@ from internal_correspondence.gui.filter_model import (
     serialize_filters,
 )
 from internal_correspondence.gui.first_run_wizard import run_first_run_wizard
+from internal_correspondence.gui.help_dialogs import AboutDialog, SupportDialog
 from internal_correspondence.gui.i18n import install_translations
 from internal_correspondence.gui.imported_files_widget import ImportedFilesWidget
 from internal_correspondence.gui.oshm_dialog import OSHMDialog
@@ -131,6 +132,10 @@ from internal_correspondence.services.reference_service import (
     ScientificTaskService,
     SourceService,
     TerritorialUnitService,
+)
+from internal_correspondence.services.support_service import (
+    current_user_name,
+    support_index,
 )
 from internal_correspondence.text_import import ImporterConfig
 from internal_correspondence.utils.string_resources import STRINGS
@@ -862,6 +867,20 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
             view_menu.addAction(action)
             self.imported_files_dock_action = action
 
+        # Меню "Справка" — поддержка и сведения о приложении
+        help_menu = menubar.addMenu(STRINGS.menu_help)
+        self.help_menu = help_menu
+        support_action = QAction(STRINGS.menu_support, self)
+        support_action.setObjectName("supportAction")
+        support_action.triggered.connect(self._open_support)
+        help_menu.addAction(support_action)
+        self.support_action = support_action
+        about_action = QAction(STRINGS.menu_about, self)
+        about_action.setObjectName("aboutAction")
+        about_action.triggered.connect(self._open_about)
+        help_menu.addAction(about_action)
+        self.about_action = about_action
+
         self.setup_custom_title_bar(
             menubar,
             self.windowTitle(),
@@ -947,6 +966,21 @@ class MainWindow(FramelessWindowMixin, QMainWindow):
             ).exec_()
         finally:
             session.close()
+
+    def _open_about(self) -> None:
+        """Открывает окно «О приложении»."""
+        AboutDialog(parent=self).exec_()
+
+    def _open_support(self) -> None:
+        """Открывает окно обращения в службу поддержки."""
+        SupportDialog(
+            storage_root=self.settings.storage_path_obj(),
+            index=support_index(self.settings.branch_id, self.settings.role),
+            logs_dir=self.app_dir / LOGS_DIR,
+            role_label=self._organization_title(),
+            sender=current_user_name(),
+            parent=self,
+        ).exec_()
 
     def _open_settings(self) -> None:
         """Открывает диалог настроек."""

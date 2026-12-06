@@ -4520,3 +4520,56 @@ QStyleSheetStyle, который фон из модели (BackgroundRole) не 
 - `pytest tests/test_seed_head_office.py -q` — **6 passed**.
 - `pyflakes tests/seed_data/seed_head_office_3.py tests/test_seed_head_office.py`
   — чисто; импорт GUI — OK.
+
+---
+
+## 2026-12-06 — Меню «Справка»: «О приложении» и обращение в поддержку
+
+### Сделано
+- `internal_correspondence/__init__.py`: добавлен `__version__ = "0.1.0"`
+  (синхронизирован с `version` в `pyproject.toml`); файл ранее был пустым.
+- `internal_correspondence/core/constants.py`: новые имена служебных каталогов
+  `SUPPORT_DIR = "Поддержка"`, `SCREENSHOTS_DIR = "Скриншоты"`,
+  `ARCHIVE_LOGS_DIR = "Логи"` и ключи `support`/`screenshots`/`archive_logs`
+  в `DIRECTORY_NAMES`; в коде используются только через `dir_name()`.
+- `internal_correspondence/services/support_service.py` (новый, без Qt):
+  `SupportRequest`, `sanitize_name_part()`, `support_index()`,
+  `support_directory()`, `current_user_name()`, `collect_log_files()`,
+  `render_message_text()`, `build_support_archive()`. Архив
+  `<хранилище>/Экспорт/Поддержка/bag_<индекс>.zip` содержит
+  `учет-<индекс>-ошибки.txt` (UTF-8), `Скриншоты/` и `Логи/` — `app.log`
+  за текущий день и `app.log.<дата>` за пять предшествующих дней; отсутствующие
+  скриншоты пропускаются с предупреждением в журнал.
+- `internal_correspondence/gui/help_dialogs.py` (новый): `AboutDialog`
+  (название, версия, изготовитель, описание, год; фоновое изображение
+  `gui/icons/about-background.png` с подложкой, подобранной под светлую
+  и тёмную тему) и `SupportDialog` (контакты, поле описания ошибки,
+  «Прикрепить скриншот», «Удалить вложение», «Сформировать обращение»;
+  после сохранения архива каталог открывается в системном файловом менеджере).
+- `internal_correspondence/gui/icons/about-background.png` (новый, 900×540):
+  тестовое изображение-заглушка.
+- `internal_correspondence/gui/application.py`: пункт меню «Справка» создаётся
+  последним (после «Вид»), подменю «Поддержка» и «О приложении»;
+  обработчики `_open_about()` и `_open_support()` передают окну поддержки
+  корень файлового хранилища, индекс филиала (`support_index()`), каталог
+  журналов `app_dir / "Logs"`, роль и имя пользователя.
+- `internal_correspondence/utils/string_resources.py`: тексты меню и окон,
+  контакты поддержки и шаблоны текста обращения — только поля `AppStrings`.
+- `tests/test_help_dialogs.py` (новый, 7 тестов): выборка журналов за 6 дней,
+  состав и имя архива, перезапись архива, оба диалога (включая открытие папки
+  после сохранения) и пункт меню «Справка» с передачей контекста окну.
+- `README.md`: раздел «Меню «Справка»» с описанием окон и формата архива.
+
+### Проверка
+- `pytest tests/test_help_dialogs.py -q` — **7 passed**.
+- `pytest tests/test_help_dialogs.py tests/test_window_state.py -q` —
+  **62 passed** (полный прогон не запускался — тестируются только изменённые
+  модули).
+- `pyflakes` по изменённым файлам — чисто; импорт
+  `internal_correspondence.gui.application` — OK.
+- Внешний вид окон проверен рендерингом на `QT_QPA_PLATFORM=windows`
+  (в offscreen в этом окружении нет шрифтов, текст не отрисовывается).
+
+### Отложено
+- Замена тестового фона `about-background.png` на предоставленный заказчиком.
+- Реальные контакты поддержки (телефон и почта заданы как в задании).
