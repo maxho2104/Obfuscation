@@ -678,6 +678,7 @@ class AppStrings:
     dashboard_all_branches: str = "Все филиалы"
     dashboard_refresh: str = "Обновить"
     dashboard_save: str = "Сохранить"
+    dashboard_hide: str = "Скрыть дашборд"
     dashboard_save_title: str = "Сохранить дашборд"
     dashboard_save_filter: str = "Документ Word (*.docx)"
     dashboard_save_done: str = "Дашборд сохранён:\n{path}"

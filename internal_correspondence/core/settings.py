@@ -79,6 +79,9 @@ class AppSettings:
     imported_files_dock_floating: str = "false"
     imported_files_dock_geometry: str = ""
 
+    # Состояние вкладки дашборда: true — скрыта, false — показана.
+    dashboard_hidden: str = "false"
+
     # Геометрия диалогов редактирования документов (QByteArray.saveGeometry
     # в Base64); запоминается при закрытии диалога, в INI попадает при
     # завершении работы программы (см. gui/document_dialogs.py)

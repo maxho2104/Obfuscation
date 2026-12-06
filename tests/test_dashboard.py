@@ -295,6 +295,35 @@ def test_widget_renders_kpi_and_charts(dashboard_data, qt_app):
     widget.close()
 
 
+def test_hidden_dashboard_skips_refresh_until_shown(
+    dashboard_data,
+    qt_app,
+    monkeypatch,
+):
+    """Скрытый дашборд не загружает данные повторно до включения."""
+    widget = DashboardWidget(dashboard_data["session"], "head_office")
+    calls = []
+    original_load = widget.service.load
+
+    def count_load(params):
+        calls.append(params)
+        return original_load(params)
+
+    monkeypatch.setattr(widget.service, "load", count_load)
+    widget.set_dashboard_visible(False)
+    widget.refresh()
+    widget.apply_theme()
+
+    assert calls == []
+    assert widget.dashboard_content.isHidden()
+
+    widget.set_dashboard_visible(True)
+
+    assert len(calls) == 1
+    assert not widget.dashboard_content.isHidden()
+    widget.close()
+
+
 def test_task_execution_by_branch(dashboard_data):
     service = DashboardService(dashboard_data["session"], "head_office")
     data = service.load(DashboardFilter(year=2026))
